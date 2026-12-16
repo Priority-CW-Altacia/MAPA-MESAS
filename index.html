@@ -289,9 +289,7 @@
       white-space: nowrap;
     }
 
-    .waiter-card.active-turn .waiter-name {
-      color: #4ade80;
-    }
+    .waiter-card.active-turn .waiter-name { color: #4ade80; }
 
     .turn-pill {
       font-size: 8px;
@@ -555,7 +553,7 @@
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 11px;
     }
 
     .field { display: flex; flex-direction: column; gap: 5px; }
@@ -572,16 +570,16 @@
       font-family: inherit;
     }
 
-    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
 
     .btn {
-      padding: 10px 14px;
+      padding: 10px 12px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--panel-2);
       color: var(--text);
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 800;
       cursor: pointer;
       display: inline-flex;
@@ -590,11 +588,13 @@
       gap: 6px;
     }
 
+    .btn:active { transform: scale(0.98); }
     .btn-green { background: var(--green); border-color: var(--green); color: #052e16; }
     .btn-orange { background: var(--orange); border-color: var(--orange); color: #fff; }
     .btn-red { background: rgba(239, 68, 68, 0.16); border-color: var(--red); color: #fca5a5; }
     .btn-blue { background: rgba(56, 189, 248, 0.16); border-color: var(--blue); color: #bae6fd; }
     .btn-yellow { background: rgba(234, 179, 8, 0.18); border-color: var(--yellow); color: #fde047; }
+    .btn-purple { background: rgba(168, 85, 247, 0.18); border-color: var(--purple); color: #e9d5ff; }
 
     .kpi-grid {
       display: grid;
@@ -606,11 +606,34 @@
       background: #0b0f14;
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 10px;
+      padding: 9px 10px;
     }
 
     .kpi-label { font-size: 10px; color: var(--muted); font-weight: 700; text-transform: uppercase; }
-    .kpi-val { font-size: 19px; font-weight: 900; margin-top: 2px; }
+    .kpi-val { font-size: 18px; font-weight: 900; margin-top: 2px; }
+
+    .pax-stepper {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .step-btn {
+      width: 34px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .step-btn.plus { border-color: rgba(34, 197, 94, 0.5); color: #4ade80; }
+    .step-btn.minus { border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; }
 
     .chip-wrap {
       display: flex;
@@ -627,6 +650,9 @@
       font-size: 12px;
       font-weight: 800;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
     }
 
     .chip.selected {
@@ -640,6 +666,14 @@
       border-style: dashed;
       border-color: var(--red);
       cursor: not-allowed;
+    }
+
+    .chip-x {
+      background: rgba(239, 68, 68, 0.25);
+      color: #fca5a5;
+      border-radius: 5px;
+      padding: 0 5px;
+      font-weight: 900;
     }
 
     .suggest-box {
@@ -672,6 +706,14 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
+    }
+
+    .section-mini {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
     }
 
     .toast {
@@ -707,7 +749,7 @@
     }
     .heat-alert { animation: pulseHeat 1.1s infinite; }
 
-    /* DESKTOP / LANDSCAPE IMPROVEMENTS */
+    /* DESKTOP / LANDSCAPE */
     @media (min-width: 820px) {
       .topbar {
         flex-direction: row;
@@ -887,7 +929,7 @@
 
 <script>
 (() => {
-  const STORAGE_KEY = 'cw_altacia_gh_v1';
+  const STORAGE_KEY = 'cw_altacia_gh_v2';
   const HISTORY_KEY = 'cw_altacia_reports_v1';
   const SETTINGS_KEY = 'cw_altacia_settings_v1';
   const MANAGER_PIN = '1234';
@@ -896,7 +938,6 @@
   const FIXED_TABLES = new Set([7, 8, 9]);
   const HIGH_TABLES = new Set([7, 8, 9, 30, 31, 32]);
 
-  // Grafo de adyacencia real de Altacia para sugerir juntadas inteligentes
   const ADJACENCY = {
     90: [92], 92: [90, 94, 91], 94: [92, 93], 91: [92, 93], 93: [94, 91],
     71: [70], 70: [71],
@@ -951,13 +992,12 @@
       { id: 51, x: 274, y: 476, w: 52, h: 48, cap: 4, zone: 'Salón' },
       { id: 50, x: 274, y: 532, w: 52, h: 48, cap: 4, zone: 'Salón' },
 
-      // Periqueras Canchas y Pared Verde (30, 31, 32) - Cuadradas derechas
+      // Periqueras Canchas y Pared Verde (30, 31, 32)
       { id: 32, x: 46,  y: 598, w: 52, h: 48, cap: 4, zone: 'Canchas', color: '#84cc16' },
       { id: 31, x: 344, y: 604, w: 52, h: 48, cap: 4, zone: 'Canchas', color: '#f8fafc', darkText: true },
       { id: 30, x: 428, y: 604, w: 52, h: 48, cap: 4, zone: 'Canchas', color: '#f8fafc', darkText: true },
 
-      // Cuadrícula Canchas / Zona Baja (10 a 25) - 5 columnas perfectamente alineadas
-      // Col1: x=46, Col2: x=136, Col3: x=226, Col4: x=316, Col5: x=406 (ajustado limpio)
+      // Cuadrícula Canchas / Zona Baja (10 a 25)
       { id: 25, x: 146, y: 598, w: 52, h: 48, cap: 4, zone: 'Canchas' },
       { id: 24, x: 146, y: 658, w: 52, h: 48, cap: 4, zone: 'Canchas' },
 
@@ -984,7 +1024,7 @@
       { id: 8,  x: 248, y: 982, w: 144, h: 44, cap: 8, zone: 'Terraza', ptr: true },
       { id: 7,  x: 436, y: 982, w: 144, h: 44, cap: 8, zone: 'Terraza', ptr: true },
 
-      // Terraza Bajas (1 a 6) - Cuadradas derechas mismo tamaño
+      // Terraza Bajas (1 a 6)
       { id: 6,  x: 56,  y: 1054, w: 52, h: 48, cap: 4, zone: 'Terraza' },
       { id: 5,  x: 152, y: 1054, w: 52, h: 48, cap: 4, zone: 'Terraza' },
       { id: 4,  x: 248, y: 1054, w: 52, h: 48, cap: 4, zone: 'Terraza' },
@@ -995,7 +1035,7 @@
 
     return list.map(t => ({
       ...t,
-      status: 'free', // free | occupied | reserved | check
+      status: 'free',
       pax: 0,
       waiter: '',
       seatedAt: null,
@@ -1019,16 +1059,16 @@
     return {
       tables: defaultTables(),
       barSeats: defaultBarSeats(),
-      groups: {}, // groupId: { id, tableIds: [], pax, waiter, seatedAt, status }
+      groups: {},
       waiters: [
         { name: 'Carlos', tablesCount: 0, paxCount: 0, totalMin: 0, completedCount: 0, station: 'Salón' },
         { name: 'Sofía',  tablesCount: 0, paxCount: 0, totalMin: 0, completedCount: 0, station: 'Terraza' },
         { name: 'Diego',  tablesCount: 0, paxCount: 0, totalMin: 0, completedCount: 0, station: 'Canchas' },
         { name: 'Valeria',tablesCount: 0, paxCount: 0, totalMin: 0, completedCount: 0, station: 'Entrada' }
       ],
-      rollMode: '1x1', // 1x1 | stations
-      reservations: [], // { id, name, pax, time, tableIds: [], notes, status: pending|arrived|cancelled }
-      completedVisits: [], // { type:'table'|'group'|'bar', label, pax, waiter, seatedAt, freedAt, durationMin, wasMerged }
+      rollMode: '1x1',
+      reservations: [],
+      completedVisits: [],
       metrics: {
         shiftStart: Date.now(),
         peakPax: 0,
@@ -1147,7 +1187,7 @@
     return Math.max(0, Math.floor((Date.now() - ts) / 60000));
   }
 
-  /* ==================== WAITER ROLL LOGIC ==================== */
+  /* ==================== WAITER ROLL & COUNTS ==================== */
   function assignWaiterTurn(waiterName, pax) {
     if (!waiterName || waiterName === 'Barra') return;
     const idx = state.waiters.findIndex(w => w.name === waiterName);
@@ -1155,10 +1195,31 @@
     state.waiters[idx].tablesCount += 1;
     state.waiters[idx].paxCount += Number(pax || 0);
 
-    // En modo 1 y 1, si era el primero en turno (o cualquiera asignado), se mueve al final
     if (state.rollMode === '1x1') {
       const [moved] = state.waiters.splice(idx, 1);
       state.waiters.push(moved);
+    }
+  }
+
+  // Ajusta pax de un mesero SIN consumir turno nuevo en el roll
+  function adjustWaiterPax(waiterName, deltaPax) {
+    if (!waiterName || waiterName === 'Barra' || !deltaPax) return;
+    const w = state.waiters.find(x => x.name === waiterName);
+    if (w) w.paxCount = Math.max(0, (w.paxCount || 0) + deltaPax);
+  }
+
+  // Transfiere una mesa/grupo de un mesero a otro SIN alterar el orden del roll
+  function transferWaiterStats(oldName, newName, pax) {
+    if (!newName || oldName === newName) return;
+    const oldW = state.waiters.find(x => x.name === oldName);
+    const newW = state.waiters.find(x => x.name === newName);
+    if (oldW) {
+      oldW.tablesCount = Math.max(0, (oldW.tablesCount || 0) - 1);
+      oldW.paxCount = Math.max(0, (oldW.paxCount || 0) - Number(pax || 0));
+    }
+    if (newW) {
+      newW.tablesCount = (newW.tablesCount || 0) + 1;
+      newW.paxCount = (newW.paxCount || 0) + Number(pax || 0);
     }
   }
 
@@ -1206,13 +1267,10 @@
     const ns = 'http://www.w3.org/2000/svg';
     svgEl.innerHTML = '';
 
-    // Vertical: 640x1140 | Horizontal: 1140x640 rotando -90deg (Entrada izq, Barra arriba, Terraza der)
     svgEl.setAttribute('viewBox', horiz ? '0 0 1140 640' : '0 0 640 1140');
 
     const root = document.createElementNS(ns, 'g');
-    if (horiz) {
-      root.setAttribute('transform', 'translate(0, 640) rotate(-90)');
-    }
+    if (horiz) root.setAttribute('transform', 'translate(0, 640) rotate(-90)');
     svgEl.appendChild(root);
 
     const addEl = (parent, tag, attrs, text) => {
@@ -1225,10 +1283,7 @@
 
     const uprightText = (parent, x, y, text, attrs = {}) => {
       const t = addEl(parent, 'text', {
-        x, y,
-        'text-anchor': 'middle',
-        'dominant-baseline': 'central',
-        ...attrs
+        x, y, 'text-anchor': 'middle', 'dominant-baseline': 'central', ...attrs
       }, text);
       if (horiz) t.setAttribute('transform', `rotate(90 ${x} ${y})`);
       return t;
@@ -1261,26 +1316,26 @@
     addEl(root, 'rect', { x: 546, y: 582, width: 66, height: 92, fill: forPrint ? '#e2e8f0' : '#13202e', stroke: strokeMain, 'stroke-width': 1.2 });
     uprightText(root, 579, 628, 'BAÑO S.', { fill: txtMuted, 'font-size': 9, 'font-weight': 800 });
 
-    // Stand Serv & Caja
+    // Stand & Caja
     addEl(root, 'rect', { x: 360, y: 354, width: 56, height: 22, rx: 3, fill: forPrint ? '#e2e8f0' : '#263242', stroke: strokeMain, 'stroke-width': 1 });
     uprightText(root, 388, 365, 'STAND', { fill: txtMuted, 'font-size': 8.5, 'font-weight': 800 });
 
     addEl(root, 'rect', { x: 360, y: 380, width: 56, height: 34, rx: 4, fill: forPrint ? '#dbeafe' : '#0284c7', stroke: strokeMain, 'stroke-width': 1 });
     uprightText(root, 388, 397, 'CAJA', { fill: forPrint ? '#111' : '#fff', 'font-size': 10, 'font-weight': 900 });
 
-    // Baños Mujeres y Hombres
+    // Baños
     addEl(root, 'rect', { x: 422, y: 354, width: 124, height: 108, fill: forPrint ? '#f1f5f9' : '#0f3636', stroke: strokeMain, 'stroke-width': 1.2 });
     uprightText(root, 484, 408, 'BAÑO MUJERES', { fill: forPrint ? '#111' : '#99f6e4', 'font-size': 9.5, 'font-weight': 800 });
 
     addEl(root, 'rect', { x: 422, y: 462, width: 124, height: 112, fill: forPrint ? '#f1f5f9' : '#0f3636', stroke: strokeMain, 'stroke-width': 1.2 });
     uprightText(root, 484, 518, 'BAÑO HOMBRES', { fill: forPrint ? '#111' : '#99f6e4', 'font-size': 9.5, 'font-weight': 800 });
 
-    // Zona Canchas (verde + tierra)
+    // Zona Canchas
     addEl(root, 'rect', { x: 326, y: 582, width: 92, height: 92, fill: forPrint ? '#dcfce7' : '#14532d', stroke: strokeMain, 'stroke-width': 1.3 });
     addEl(root, 'rect', { x: 418, y: 582, width: 92, height: 92, fill: forPrint ? '#ffedd5' : '#7c2d12', stroke: strokeMain, 'stroke-width': 1.3 });
     uprightText(root, 418, 593, 'CANCHAS', { fill: forPrint ? '#111' : '#e2e8f0', 'font-size': 9, 'font-weight': 900 });
 
-    // Barra Curva (despejada de mesas 10-19)
+    // Barra Curva
     addEl(root, 'path', {
       d: 'M 380 682 L 612 682 L 612 796 C 495 796 420 755 380 682 Z',
       fill: forPrint ? '#e5e7eb' : '#4a4036',
@@ -1299,7 +1354,7 @@
     });
     uprightText(root, 40, 1040, 'TERRAZA', { fill: forPrint ? '#15803d' : '#86efac', 'font-size': 9.5, 'font-weight': 900 });
 
-    // Líneas conectoras de grupos juntados (solo vista en vivo)
+    // Líneas conectoras de grupos juntados
     if (!forPrint) {
       Object.values(state.groups).forEach(g => {
         const gTables = g.tableIds.map(getTable).filter(Boolean);
@@ -1359,10 +1414,7 @@
           else if (mins >= 60) { stroke = '#facc15'; strokeW = 3.5; }
         }
 
-        if (isSelectedMerge) {
-          stroke = '#f97316';
-          strokeW = 4;
-        }
+        if (isSelectedMerge) { stroke = '#f97316'; strokeW = 4; }
       }
 
       const rectAttrs = {
@@ -1372,7 +1424,6 @@
       if (isHigh) rectAttrs['stroke-dasharray'] = '5 3';
       addEl(grp, 'rect', rectAttrs);
 
-      // Franja roja central en mesas PTR (7, 8, 9)
       if (t.ptr) {
         addEl(grp, 'rect', { x: t.x + 4, y: t.y + t.h / 2 - 4, width: t.w - 8, height: 8, rx: 2, fill: '#b91c1c', opacity: forPrint ? 0.55 : 0.7 });
       }
@@ -1394,7 +1445,6 @@
         uprightText(grp, cx, cy + 12, 'RES', { fill: '#fef08a', 'font-size': 9, 'font-weight': 900, 'pointer-events': 'none' });
       }
 
-      // Etiqueta ALTA / FIJA en periqueras
       if (isHigh) {
         const badgeW = isFixed ? 44 : 30;
         addEl(grp, 'rect', { x: cx - badgeW / 2, y: t.y - 10, width: badgeW, height: 13, rx: 4, fill: isFixed ? '#dc2626' : '#f97316' });
@@ -1446,7 +1496,6 @@
     const ctm = svgEl.getScreenCTM().inverse();
     const p = pt.matrixTransform(ctm);
     if (!horiz) return p;
-    // Invertir translate(0,640) rotate(-90): x' = y, y' = 640 - x  => x = 640 - y', y = x'
     return { x: 640 - p.y, y: p.x };
   }
 
@@ -1532,11 +1581,17 @@
     document.getElementById('modalOverlay').classList.remove('open');
   }
 
-  function getWaiterOptions(selectedName) {
+  function getWaiterOptions(selectedName, showTurnTag = true) {
     const def = selectedName || (state.waiters[0] ? state.waiters[0].name : '');
     return state.waiters.map((w, i) =>
-      `<option value="${w.name}" ${w.name === def ? 'selected' : ''}>${w.name}${state.rollMode === '1x1' && i === 0 ? ' (EN TURNO)' : ''}</option>`
+      `<option value="${w.name}" ${w.name === def ? 'selected' : ''}>${w.name}${showTurnTag && state.rollMode === '1x1' && i === 0 ? ' (EN TURNO)' : ''}</option>`
     ).join('');
+  }
+
+  function getFreeTables(excludeFixed = false) {
+    return state.tables
+      .filter(x => x.status === 'free' && !x.groupId && (!excludeFixed || !FIXED_TABLES.has(x.id)))
+      .sort((a, b) => a.id - b.id);
   }
 
   function openSingleTableModal(id) {
@@ -1558,7 +1613,7 @@
           </div>
           <div class="field">
             <label>Mesero</label>
-            <select id="inWaiter">${getWaiterOptions(defWaiter)}</select>
+            <select id="inWaiter">${getWaiterOptions(defWaiter, true)}</select>
           </div>
         </div>
         <div class="field">
@@ -1596,36 +1651,208 @@
       const mins = minsSince(t.seatedAt);
       openModal(`Mesa ${t.id} · Ocupada`, `
         <div class="kpi-grid">
-          <div class="kpi-box"><div class="kpi-label">Comensales</div><div class="kpi-val">${t.pax} pax</div></div>
-          <div class="kpi-box"><div class="kpi-label">Tiempo</div><div class="kpi-val">${mins} min</div></div>
-          <div class="kpi-box"><div class="kpi-label">Mesero</div><div class="kpi-val" style="font-size:15px">${t.waiter || '—'}</div></div>
-          <div class="kpi-box"><div class="kpi-label">Entrada</div><div class="kpi-val" style="font-size:15px">${formatTime(t.seatedAt)}</div></div>
+          <div class="kpi-box">
+            <div class="kpi-label">Comensales</div>
+            <div class="pax-stepper">
+              <button class="step-btn minus" id="btnPaxMinus">−</button>
+              <span class="kpi-val" style="margin:0">${t.pax}</span>
+              <button class="step-btn plus" id="btnPaxPlus">+</button>
+            </div>
+          </div>
+          <div class="kpi-box"><div class="kpi-label">Tiempo</div><div class="kpi-val">${mins} min</div><div style="font-size:10px;color:var(--muted)">Entrada ${formatTime(t.seatedAt)}</div></div>
         </div>
+
+        <div class="list-card" style="gap:8px;">
+          <div class="section-mini">Mesero asignado (cambiar sin mover roll)</div>
+          <div style="display:flex;gap:8px;">
+            <select id="chgWaiterSel" style="padding:8px 10px;font-size:13px;">${getWaiterOptions(t.waiter, false)}</select>
+            <button class="btn btn-purple" id="btnChgWaiter" style="white-space:nowrap;">👤 Cambiar</button>
+          </div>
+        </div>
+
         ${t.notes ? `<div class="list-card" style="font-size:12px">📝 ${t.notes}</div>` : ''}
+
+        <div class="row-2">
+          <button class="btn" id="btnMoveTable">🔄 Mover mesa</button>
+          <button class="btn btn-orange" id="btnAddTableHot" ${isFixed ? 'disabled style="opacity:0.45;cursor:not-allowed"' : ''}>
+            ${isFixed ? '🔒 Fija (No juntar)' : '➕ Agregar mesa'}
+          </button>
+        </div>
+
         <div class="row-2">
           <button class="btn btn-blue" id="btnToggleCheck">${t.status === 'check' ? 'Volver a Ocupada' : '🔵 Pidieron Cuenta'}</button>
           <button class="btn btn-green" id="btnFreeTable">🟢 Liberar Mesa</button>
         </div>
       `);
 
+      document.getElementById('btnPaxPlus').onclick = () => {
+        t.pax += 1;
+        adjustWaiterPax(t.waiter, 1);
+        saveState(); renderAll(); openSingleTableModal(t.id);
+      };
+
+      document.getElementById('btnPaxMinus').onclick = () => {
+        if (t.pax <= 1) return toast('Mínimo 1 comensal (o libera la mesa)');
+        t.pax -= 1;
+        adjustWaiterPax(t.waiter, -1);
+        saveState(); renderAll(); openSingleTableModal(t.id);
+      };
+
+      document.getElementById('btnChgWaiter').onclick = () => {
+        const newW = document.getElementById('chgWaiterSel').value;
+        if (newW === t.waiter) return toast('Ya está asignado ese mesero');
+        transferWaiterStats(t.waiter, newW, t.pax);
+        t.waiter = newW;
+        saveState(); renderAll(); openSingleTableModal(t.id);
+        toast(`Mesa ${t.id} transferida a ${newW}`);
+      };
+
+      document.getElementById('btnMoveTable').onclick = () => openMoveTableModal(t.id);
+
+      document.getElementById('btnAddTableHot').onclick = () => {
+        if (isFixed) return toast('⛔ Las mesas 7, 8 y 9 están fijas al suelo y no se pueden juntar.');
+        openAddTableHotModal('single', t.id);
+      };
+
       document.getElementById('btnToggleCheck').onclick = () => {
         t.status = t.status === 'check' ? 'occupied' : 'check';
-        saveState();
-        renderAll();
-        closeModal();
+        saveState(); renderAll(); closeModal();
       };
 
       document.getElementById('btnFreeTable').onclick = () => {
         recordCompletedVisit('table', `Mesa ${t.id}`, t.pax, t.waiter, t.seatedAt, false);
         t.status = 'free'; t.pax = 0; t.waiter = ''; t.seatedAt = null; t.notes = '';
-        saveState();
-        renderAll();
-        closeModal();
+        saveState(); renderAll(); closeModal();
         toast(`Mesa ${t.id} liberada (${mins} min)`);
       };
     }
   }
 
+  /* ==================== MOVER MESA (CAMBIO DE MESA) ==================== */
+  function openMoveTableModal(fromId) {
+    const src = getTable(fromId);
+    const freeList = getFreeTables(false);
+    if (!freeList.length) return toast('No hay mesas libres para mover.');
+
+    openModal(`🔄 Mover Mesa ${fromId} a...`, `
+      <div style="font-size:12px;color:var(--muted)">
+        Se conservarán <b>${src.pax} pax</b>, mesero <b>${src.waiter || '—'}</b> y su hora original de entrada (<b>${formatTime(src.seatedAt)}</b>).
+      </div>
+      <div class="chip-wrap" style="max-height:240px;overflow-y:auto;">
+        ${freeList.map(ft => `
+          <button class="chip" data-moveto="${ft.id}">M${ft.id} <span style="font-size:10px;color:var(--muted)">(${ft.zone})</span></button>
+        `).join('')}
+      </div>
+      <button class="btn" id="btnBackMove">← Volver</button>
+    `);
+
+    document.getElementById('btnBackMove').onclick = () => openSingleTableModal(fromId);
+    document.querySelectorAll('[data-moveto]').forEach(btn => {
+      btn.onclick = () => {
+        const dest = getTable(Number(btn.dataset.moveto));
+        if (!dest) return;
+        dest.status = src.status;
+        dest.pax = src.pax;
+        dest.waiter = src.waiter;
+        dest.seatedAt = src.seatedAt;
+        dest.notes = src.notes;
+        dest.groupId = null;
+
+        src.status = 'free'; src.pax = 0; src.waiter = ''; src.seatedAt = null; src.notes = '';
+        saveState(); renderAll(); closeModal();
+        toast(`🔄 Clientes movidos de M${fromId} → M${dest.id}`);
+      };
+    });
+  }
+
+  /* ==================== AGREGAR MESA EN CALIENTE ==================== */
+  function openAddTableHotModal(kind, refId) {
+    const freeNonFixed = getFreeTables(true);
+    if (!freeNonFixed.length) return toast('No hay mesas libres juntables.');
+
+    const currentIds = kind === 'single' ? [refId] : state.groups[refId].tableIds;
+    const adjSet = new Set();
+    currentIds.forEach(cid => (ADJACENCY[cid] || []).forEach(n => adjSet.add(n)));
+
+    const sortedFree = [...freeNonFixed].sort((a, b) => {
+      const aAdj = adjSet.has(a.id) ? 0 : 1;
+      const bAdj = adjSet.has(b.id) ? 0 : 1;
+      return aAdj - bAdj || a.id - b.id;
+    });
+
+    openModal(`➕ Agregar mesa a M${currentIds.join('+')}`, `
+      <div style="font-size:12px;color:var(--muted)">
+        Elige la mesa libre a unir (las cercanas salen primero; 7, 8 y 9 bloqueadas). Puedes sumar personas extra abajo:
+      </div>
+      <div class="field">
+        <label>Personas extra que llegaron (opcional)</label>
+        <input type="number" id="extraPaxHot" class="input" min="0" max="20" value="0" />
+      </div>
+      <div class="chip-wrap" style="max-height:220px;overflow-y:auto;">
+        ${sortedFree.map(ft => `
+          <button class="chip ${adjSet.has(ft.id) ? 'selected' : ''}" data-addhot="${ft.id}">
+            M${ft.id}${adjSet.has(ft.id) ? ' ★' : ''}
+          </button>
+        `).join('')}
+      </div>
+      <button class="btn" id="btnBackHot">← Volver</button>
+    `);
+
+    document.getElementById('btnBackHot').onclick = () => {
+      kind === 'single' ? openSingleTableModal(refId) : openGroupModal(refId);
+    };
+
+    document.querySelectorAll('[data-addhot]').forEach(btn => {
+      btn.onclick = () => {
+        const newId = Number(btn.dataset.addhot);
+        const extraPax = Math.max(0, Number(document.getElementById('extraPaxHot').value || 0));
+        const newT = getTable(newId);
+        if (!newT || FIXED_TABLES.has(newId)) return;
+
+        if (kind === 'single') {
+          const base = getTable(refId);
+          const gid = 'G_' + Date.now();
+          const totalPax = base.pax + extraPax;
+          const ids = [base.id, newId].sort((a, b) => a - b);
+
+          state.groups[gid] = {
+            id: gid, tableIds: ids, pax: totalPax,
+            waiter: base.waiter, seatedAt: base.seatedAt,
+            status: base.status, notes: base.notes
+          };
+
+          ids.forEach(id => {
+            const tb = getTable(id);
+            tb.status = base.status;
+            tb.groupId = gid;
+            tb.pax = totalPax;
+            tb.waiter = base.waiter;
+            tb.seatedAt = base.seatedAt;
+            tb.notes = base.notes;
+          });
+
+          state.metrics.mergesCount = (state.metrics.mergesCount || 0) + 1;
+          adjustWaiterPax(base.waiter, extraPax);
+          saveState(); renderAll(); openGroupModal(gid);
+          toast(`🔗 M${base.id} + M${newId} unidas (${totalPax} pax)`);
+        } else {
+          const g = state.groups[refId];
+          g.tableIds = [...g.tableIds, newId].sort((a, b) => a - b);
+          g.pax += extraPax;
+          g.tableIds.forEach(id => {
+            const tb = getTable(id);
+            tb.status = g.status; tb.groupId = g.id; tb.pax = g.pax;
+            tb.waiter = g.waiter; tb.seatedAt = g.seatedAt; tb.notes = g.notes;
+          });
+          adjustWaiterPax(g.waiter, extraPax);
+          saveState(); renderAll(); openGroupModal(g.id);
+          toast(`➕ Mesa ${newId} agregada al grupo (${g.pax} pax)`);
+        }
+      };
+    });
+  }
+
+  /* ==================== GRUPOS (JUNTADAS + SEPARACIÓN PARCIAL) ==================== */
   function openGroupSeatModal(tableIds, presetPax = null, presetNotes = '') {
     const sorted = [...tableIds].sort((a, b) => a - b);
     const totalCap = sorted.reduce((s, id) => s + (getTable(id)?.cap || 4), 0);
@@ -1642,7 +1869,7 @@
         </div>
         <div class="field">
           <label>Mesero</label>
-          <select id="gWaiter">${getWaiterOptions(defWaiter)}</select>
+          <select id="gWaiter">${getWaiterOptions(defWaiter, true)}</select>
         </div>
       </div>
       <div class="field">
@@ -1670,12 +1897,8 @@
     tableIds.forEach(id => {
       const t = getTable(id);
       if (t) {
-        t.status = 'occupied';
-        t.groupId = gid;
-        t.pax = pax;
-        t.waiter = waiter;
-        t.seatedAt = now;
-        t.notes = notes;
+        t.status = 'occupied'; t.groupId = gid; t.pax = pax;
+        t.waiter = waiter; t.seatedAt = now; t.notes = notes;
       }
     });
     state.metrics.mergesCount = (state.metrics.mergesCount || 0) + 1;
@@ -1684,23 +1907,116 @@
     renderAll();
   }
 
+  function detachTableFromGroup(gid, tableId) {
+    const g = state.groups[gid];
+    if (!g) return;
+
+    // Liberar únicamente la mesa seleccionada
+    const freedT = getTable(tableId);
+    if (freedT) {
+      freedT.status = 'free'; freedT.groupId = null; freedT.pax = 0;
+      freedT.waiter = ''; freedT.seatedAt = null; freedT.notes = '';
+    }
+
+    g.tableIds = g.tableIds.filter(id => id !== tableId);
+
+    // Si solo queda 1 mesa en el grupo, regresarla a mesa individual conservando reloj y mesero
+    if (g.tableIds.length === 1) {
+      const lastId = g.tableIds[0];
+      const lastT = getTable(lastId);
+      if (lastT) {
+        lastT.groupId = null;
+        lastT.status = g.status;
+        lastT.pax = g.pax;
+        lastT.waiter = g.waiter;
+        lastT.seatedAt = g.seatedAt;
+        lastT.notes = g.notes;
+      }
+      delete state.groups[gid];
+      saveState(); renderAll(); openSingleTableModal(lastId);
+      toast(`✂️ Mesa ${tableId} liberada · Queda Mesa ${lastId} individual`);
+    } else {
+      saveState(); renderAll(); openGroupModal(gid);
+      toast(`✂️ Mesa ${tableId} separada y liberada`);
+    }
+  }
+
   function openGroupModal(gid) {
     const g = state.groups[gid];
     if (!g) return;
     const mins = minsSince(g.seatedAt);
+
     openModal(`Grupo Junto: M${g.tableIds.join(' + ')}`, `
       <div class="kpi-grid">
-        <div class="kpi-box"><div class="kpi-label">Comensales (1 sola cuenta)</div><div class="kpi-val">${g.pax} pax</div></div>
-        <div class="kpi-box"><div class="kpi-label">Tiempo</div><div class="kpi-val">${mins} min</div></div>
-        <div class="kpi-box"><div class="kpi-label">Mesero</div><div class="kpi-val" style="font-size:15px">${g.waiter || '—'}</div></div>
-        <div class="kpi-box"><div class="kpi-label">Entrada</div><div class="kpi-val" style="font-size:15px">${formatTime(g.seatedAt)}</div></div>
+        <div class="kpi-box">
+          <div class="kpi-label">Comensales (1 cuenta)</div>
+          <div class="pax-stepper">
+            <button class="step-btn minus" id="btnGrpMinus">−</button>
+            <span class="kpi-val" style="margin:0">${g.pax}</span>
+            <button class="step-btn plus" id="btnGrpPlus">+</button>
+          </div>
+        </div>
+        <div class="kpi-box"><div class="kpi-label">Tiempo</div><div class="kpi-val">${mins} min</div><div style="font-size:10px;color:var(--muted)">Entrada ${formatTime(g.seatedAt)}</div></div>
       </div>
+
+      <div class="list-card" style="gap:7px;">
+        <div class="section-mini">Mesas en este grupo (toca × para liberar solo 1)</div>
+        <div class="chip-wrap">
+          ${g.tableIds.map(id => `
+            <button class="chip" data-detach="${id}">
+              <span>M${id}</span><span class="chip-x">×</span>
+            </button>
+          `).join('')}
+          <button class="chip selected" id="btnGrpAddMore">➕ Agregar mesa</button>
+        </div>
+      </div>
+
+      <div class="list-card" style="gap:8px;">
+        <div class="section-mini">Mesero asignado (cambiar sin mover roll)</div>
+        <div style="display:flex;gap:8px;">
+          <select id="chgGrpWaiterSel" style="padding:8px 10px;font-size:13px;">${getWaiterOptions(g.waiter, false)}</select>
+          <button class="btn btn-purple" id="btnChgGrpWaiter" style="white-space:nowrap;">👤 Cambiar</button>
+        </div>
+      </div>
+
       ${g.notes ? `<div class="list-card" style="font-size:12px">📝 ${g.notes}</div>` : ''}
+
       <div class="row-2">
         <button class="btn btn-blue" id="btnGrpCheck">${g.status === 'check' ? 'Volver a Ocupada' : '🔵 Pidieron Cuenta'}</button>
-        <button class="btn btn-green" id="btnGrpFree">🟢 Liberar y Separar</button>
+        <button class="btn btn-green" id="btnGrpFree">🟢 Liberar Todo</button>
       </div>
     `);
+
+    document.getElementById('btnGrpPlus').onclick = () => {
+      g.pax += 1;
+      g.tableIds.forEach(id => { const t = getTable(id); if (t) t.pax = g.pax; });
+      adjustWaiterPax(g.waiter, 1);
+      saveState(); renderAll(); openGroupModal(gid);
+    };
+
+    document.getElementById('btnGrpMinus').onclick = () => {
+      if (g.pax <= 1) return toast('Mínimo 1 comensal (o libera el grupo)');
+      g.pax -= 1;
+      g.tableIds.forEach(id => { const t = getTable(id); if (t) t.pax = g.pax; });
+      adjustWaiterPax(g.waiter, -1);
+      saveState(); renderAll(); openGroupModal(gid);
+    };
+
+    document.querySelectorAll('[data-detach]').forEach(btn => {
+      btn.onclick = () => detachTableFromGroup(gid, Number(btn.dataset.detach));
+    });
+
+    document.getElementById('btnGrpAddMore').onclick = () => openAddTableHotModal('group', gid);
+
+    document.getElementById('btnChgGrpWaiter').onclick = () => {
+      const newW = document.getElementById('chgGrpWaiterSel').value;
+      if (newW === g.waiter) return toast('Ya está asignado ese mesero');
+      transferWaiterStats(g.waiter, newW, g.pax);
+      g.waiter = newW;
+      g.tableIds.forEach(id => { const t = getTable(id); if (t) t.waiter = newW; });
+      saveState(); renderAll(); openGroupModal(gid);
+      toast(`Grupo transferido a ${newW}`);
+    };
 
     document.getElementById('btnGrpCheck').onclick = () => {
       g.status = g.status === 'check' ? 'occupied' : 'check';
@@ -1754,7 +2070,14 @@
       const mins = minsSince(b.seatedAt);
       openModal(`Barra · ${b.id} Ocupado`, `
         <div class="kpi-grid">
-          <div class="kpi-box"><div class="kpi-label">Personas</div><div class="kpi-val">${b.pax} pax</div></div>
+          <div class="kpi-box">
+            <div class="kpi-label">Personas</div>
+            <div class="pax-stepper">
+              <button class="step-btn minus" id="btnBarMinus">−</button>
+              <span class="kpi-val" style="margin:0">${b.pax}</span>
+              <button class="step-btn plus" id="btnBarPlus">+</button>
+            </div>
+          </div>
           <div class="kpi-box"><div class="kpi-label">Tiempo</div><div class="kpi-val">${mins} min</div></div>
         </div>
         <div class="row-2">
@@ -1762,10 +2085,9 @@
           <button class="btn btn-green" id="btnBarFree">🟢 Liberar Banco</button>
         </div>
       `);
-      document.getElementById('btnBarCheck').onclick = () => {
-        b.status = b.status === 'check' ? 'occupied' : 'check';
-        saveState(); renderAll(); closeModal();
-      };
+      document.getElementById('btnBarPlus').onclick = () => { b.pax += 1; saveState(); renderAll(); openBarSeatModal(bid); };
+      document.getElementById('btnBarMinus').onclick = () => { if (b.pax > 1) { b.pax -= 1; saveState(); renderAll(); openBarSeatModal(bid); } };
+      document.getElementById('btnBarCheck').onclick = () => { b.status = b.status === 'check' ? 'occupied' : 'check'; saveState(); renderAll(); closeModal(); };
       document.getElementById('btnBarFree').onclick = () => {
         recordCompletedVisit('bar', `Barra ${b.id}`, b.pax, 'Barra', b.seatedAt, false);
         b.status = 'free'; b.pax = 0; b.seatedAt = null;
@@ -1789,7 +2111,7 @@
     }
   }
 
-  /* ==================== SMART RESERVATIONS + AUTO-MERGE SUGGESTIONS ==================== */
+  /* ==================== SMART RESERVATIONS ==================== */
   function suggestTablesForReservation(pax, preferredTableId = null) {
     const busyIds = new Set();
     state.tables.forEach(t => { if (t.status !== 'free') busyIds.add(t.id); });
@@ -1797,7 +2119,6 @@
 
     const suggestions = [];
 
-    // 1. Si cabe en 1 mesa individual (incluyendo 7, 8 o 9 si pax <= 8, sin juntarlas)
     if (pax <= 8) {
       const singleFits = state.tables
         .filter(t => !busyIds.has(t.id) && t.cap >= pax)
@@ -1812,7 +2133,6 @@
       }
     }
 
-    // 2. Si excede capacidad de 1 mesa normal (>4 pax), buscar cadenas adyacentes SIN 7, 8 ni 9
     if (pax > 4) {
       const neededTables = Math.ceil(pax / 4);
       const startCandidates = preferredTableId && !FIXED_TABLES.has(preferredTableId) && !busyIds.has(preferredTableId)
@@ -1858,12 +2178,9 @@
         if (!busyIds.has(id) && !FIXED_TABLES.has(id)) tryBuildChain(id);
       });
 
-      // Fallback general si las zonas favoritas están llenas
       if (suggestions.length < 3) {
         state.tables.forEach(t => {
-          if (suggestions.length < 3 && !busyIds.has(t.id) && !FIXED_TABLES.has(t.id)) {
-            tryBuildChain(t.id);
-          }
+          if (suggestions.length < 3 && !busyIds.has(t.id) && !FIXED_TABLES.has(t.id)) tryBuildChain(t.id);
         });
       }
     }
@@ -1967,18 +2284,9 @@
             if (isSel) {
               selectedResTables = selectedResTables.filter(x => x !== t.id);
             } else {
-              if (isFixed && selectedResTables.length > 0) {
-                toast('⛔ Las mesas 7, 8 y 9 están fijas al suelo y no se pueden juntar.');
-                return;
-              }
-              if (!isFixed && selectedResTables.some(x => FIXED_TABLES.has(x))) {
-                toast('⛔ Quita primero la mesa fija (7, 8 o 9) para poder juntar otras mesas.');
-                return;
-              }
-              if (isFixed && pax > 8) {
-                toast('⛔ La mesa fija tiene máx. 8 personas y no se puede juntar.');
-                return;
-              }
+              if (isFixed && selectedResTables.length > 0) return toast('⛔ Las mesas 7, 8 y 9 están fijas al suelo y no se pueden juntar.');
+              if (!isFixed && selectedResTables.some(x => FIXED_TABLES.has(x))) return toast('⛔ Quita primero la mesa fija (7, 8 o 9) para juntar otras mesas.');
+              if (isFixed && pax > 8) return toast('⛔ La mesa fija tiene máx. 8 personas y no se puede juntar.');
               selectedResTables.push(t.id);
             }
             refreshChips();
@@ -1988,11 +2296,7 @@
         });
       };
 
-      document.getElementById('rPax').addEventListener('input', () => {
-        updateSuggestionsUI();
-        refreshChips();
-      });
-
+      document.getElementById('rPax').addEventListener('input', () => { updateSuggestionsUI(); refreshChips(); });
       updateSuggestionsUI();
       refreshChips();
 
@@ -2003,7 +2307,6 @@
         const notes = document.getElementById('rNotes').value.trim();
         if (!name) return toast('Escribe el nombre de la reservación.');
         if (!selectedResTables.length) return toast('Elige al menos una mesa o toca una sugerencia.');
-
         if (selectedResTables.length > 1 && selectedResTables.some(id => FIXED_TABLES.has(id))) {
           return toast('⛔ Las mesas 7, 8 y 9 jamás se pueden juntar.');
         }
@@ -2015,7 +2318,7 @@
           if (t && t.status === 'free') t.status = 'reserved';
         });
         saveState(); renderAll(); renderResContent();
-        toast(`Reservación guardada: ${name} (${selectedResTables.map(x => 'M' + x).join('+')})`);
+        toast(`Reservación guardada: ${name}`);
       };
 
       document.querySelectorAll('[data-arrive]').forEach(btn => {
@@ -2377,7 +2680,6 @@
     exitMergeMode();
   };
 
-  // Drawer buttons
   document.getElementById('mHostess').onclick = () => { isManager = false; editMapMode = false; document.getElementById('actionBanner').className = 'action-banner'; renderTopbar(); closeDrawer(); };
   document.getElementById('mManager').onclick = () => { closeDrawer(); if (!isManager) requestManagerPin(); };
   document.getElementById('mRoll').onclick = () => { closeDrawer(); openRollModal(); };
