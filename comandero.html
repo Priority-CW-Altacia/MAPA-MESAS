@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CENTRAL WINGS · Altacia — Monitor Comanderos</title>
+  <link rel="icon" type="image/png" href="./Icono_EstrellaCW_BCO.png" />
+  <meta name="theme-color" content="#080c11" />
+  <style>
+    :root {
+      --bg: #080c11;
+      --glass: rgba(18, 24, 33, 0.88);
+      --border: rgba(51, 65, 85, 0.75);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --green: #22c55e;
+      --orange: #f97316;
+      --yellow: #eab308;
+      --red: #ef4444;
+      --blue: #38bdf8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      background: radial-gradient(circle at center, #111924 0%, #070a0f 100%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      overflow: hidden;
+      user-select: none;
+      pointer-events: none; /* 100% SOLO LECTURA */
+      cursor: default;
+    }
+
+    .screen {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 10px 14px;
+      gap: 8px;
+    }
+
+    /* FLOATING TOP HUD */
+    .hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 10;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+      border-radius: 14px;
+      padding: 7px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+
+    .logo-img { height: 26px; width: auto; object-fit: contain; }
+    .logo-fallback { display: none; font-weight: 900; font-size: 14px; letter-spacing: 0.5px; }
+    .logo-fallback span { color: var(--green); }
+
+    .live-dot {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 10px var(--green);
+      animation: blink 1.6s infinite;
+    }
+
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    .clock { font-size: 16px; font-weight: 900; font-variant-numeric: tabular-nums; color: #fff; }
+
+    .aforo-pill { flex: 0 1 auto; gap: 10px; }
+    .aforo-val { font-size: 14px; font-weight: 900; white-space: nowrap; }
+    .aforo-bar { width: 110px; height: 9px; background: #0b0f14; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+    .aforo-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--green), var(--orange)); transition: width 0.3s ease; }
+
+    /* FLOATING ROLL BAR */
+    .roll-strip {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      overflow: hidden;
+      flex: 1;
+      justify-content: flex-end;
+    }
+
+    .roll-label {
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .waiter-pill {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 5px 10px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      white-space: nowrap;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.35);
+    }
+
+    .waiter-pill.active-turn {
+      background: rgba(34, 197, 94, 0.22);
+      border: 2px solid var(--green);
+      box-shadow: 0 0 18px rgba(34, 197, 94, 0.35);
+    }
+
+    .w-badge {
+      font-size: 9px;
+      font-weight: 900;
+      background: var(--green);
+      color: #052e16;
+      padding: 2px 5px;
+      border-radius: 5px;
+    }
+
+    .w-name { font-size: 13px; font-weight: 900; }
+    .waiter-pill.active-turn .w-name { color: #86efac; }
+    .w-meta { font-size: 11px; color: var(--muted); font-weight: 700; }
+
+    /* MAIN HORIZONTAL MAP */
+    .map-wrap {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    #monitorSvg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* FLOATING BOTTOM HUD */
+    .hud-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 10;
+    }
+
+    .legend {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--muted);
+    }
+
+    .leg-item { display: flex; align-items: center; gap: 5px; }
+    .leg-dot { width: 10px; height: 10px; border-radius: 3px; }
+
+    .res-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #fde047;
+    }
+
+    .res-chip {
+      background: rgba(234, 179, 8, 0.14);
+      border: 1px solid rgba(234, 179, 8, 0.45);
+      padding: 4px 9px;
+      border-radius: 9px;
+      white-space: nowrap;
+    }
+
+    @keyframes pulseAlert {
+      0%, 100% { stroke-opacity: 1; }
+      50% { stroke-opacity: 0.3; }
+    }
+    .alert-stroke { animation: pulseAlert 1.2s infinite; }
+  </style>
+</head>
+<body>
+
+<div class="screen">
+  <!-- TOP FLOATING HUD -->
+  <header class="hud-top">
+    <div class="pill">
+      <span class="live-dot"></span>
+      <img src="./CW_BCO_HORIZONTAL.png" alt="CENTRAL WINGS" class="logo-img"
+           onerror="this.style.display='none';document.getElementById('lf').style.display='block';" />
+      <div class="logo-fallback" id="lf"><span>CENTR☆L</span> WINGS</div>
+      <span style="font-size:10px;font-weight:900;color:var(--green);letter-spacing:0.8px;">ALTACIA</span>
+      <span class="clock" id="clock">--:--</span>
+    </div>
+
+    <div class="pill aforo-pill">
+      <span class="aforo-val" id="aforoTxt">0 / 214 pax (0%)</span>
+      <div class="aforo-bar"><div class="aforo-fill" id="aforoFill"></div></div>
+      <span style="font-size:11px;font-weight:800;color:var(--muted)">Libres: <b style="color:#4ade80" id="freeTxt">49</b></span>
+    </div>
+
+    <div class="roll-strip" id="rollStrip"></div>
+  </header>
+
+  <!-- HORIZONTAL COMPACT MAP (OPTIMIZED FOR 4:3 / 5:4) -->
+  <main class="map-wrap">
+    <svg id="monitorSvg" viewBox="0 0 1140 640" preserveAspectRatio="xMidYMid meet"></svg>
+  </main>
+
+  <!-- BOTTOM FLOATING HUD -->
+  <footer class="hud-bottom">
+    <div class="pill legend">
+      <span class="leg-item"><i class="leg-dot" style="background:var(--green)"></i>Libre</span>
+      <span class="leg-item"><i class="leg-dot" style="background:var(--red)"></i>Ocupada</span>
+      <span class="leg-item"><i class="leg-dot" style="background:var(--yellow)"></i>Reservada</span>
+      <span class="leg-item"><i class="leg-dot" style="background:var(--blue)"></i>Cuenta</span>
+      <span class="leg-item"><i class="leg-dot" style="background:var(--orange)"></i>Juntada / Barra (<b id="barTxt">6/6</b>)</span>
+    </div>
+
+    <div class="pill res-strip" id="resStrip">
+      <span>📅 Sin reservaciones próximas</span>
+    </div>
+  </footer>
+</div>
+
+<script>
+(() => {
+  const STORAGE_KEY = 'cw_altacia_gh_v2';
+  const FIXED_TABLES = new Set([7, 8, 9]);
+  const HIGH_TABLES = new Set([7, 8, 9, 30, 31, 32]);
+  const STATION_COLORS = {
+    'Exterior': '#a855f7', 'Entrada': '#38bdf8', 'Salón': '#22c55e',
+    'Canchas': '#f97316', 'Terraza': '#eab308'
+  };
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    return null;
+  }
+
+  function minsSince(ts) {
+    return ts ? Math.max(0, Math.floor((Date.now() - ts) / 60000)) : 0;
+  }
+
+  function updateClock() {
+    document.getElementById('clock').textContent = new Date().toLocaleTimeString('es-MX', {
+      hour: '2-digit', minute: '2-digit'
+    });
+  }
+
+  function renderMonitor() {
+    updateClock();
+    const state = loadState();
+    const svgEl = document.getElementById('monitorSvg');
+
+    if (!state || !Array.isArray(state.tables)) {
+      svgEl.innerHTML = `<text x="570" y="320" fill="#94a3b8" font-size="22" font-weight="800" text-anchor="middle">Esperando conexión con el panel de Hostess...</text>`;
+      return;
+    }
+
+    // 1. Aforo
+    let tablesPax = 0, freeTables = 0, barPax = 0, barFree = 0;
+    const countedGroups = new Set();
+    state.tables.forEach(t => {
+      if (t.status === 'free') freeTables++;
+      if (t.status === 'occupied' || t.status === 'check') {
+        if (t.groupId && state.groups[t.groupId]) {
+          if (!countedGroups.has(t.groupId)) {
+            countedGroups.add(t.groupId);
+            tablesPax += Number(state.groups[t.groupId].pax || 0);
+          }
+        } else {
+          tablesPax += Number(t.pax || 0);
+        }
+      }
+    });
+    (state.barSeats || []).forEach(b => {
+      if (b.status === 'free') barFree++;
+      if (b.status === 'occupied' || b.status === 'check') barPax += Number(b.pax || 0);
+    });
+
+    const totalCap = state.tables.reduce((s, t) => s + t.cap, 0) + (state.barSeats?.length || 6);
+    const totalPax = tablesPax + barPax;
+    const pct = Math.round((totalPax / totalCap) * 100);
+    document.getElementById('aforoTxt').textContent = `${totalPax} / ${totalCap} pax (${pct}%)`;
+    document.getElementById('aforoFill').style.width = `${Math.min(100, pct)}%`;
+    document.getElementById('freeTxt').textContent = freeTables;
+    document.getElementById('barTxt').textContent = `${barFree}/6`;
+
+    // 2. Roll flotante
+    const rollStrip = document.getElementById('rollStrip');
+    const modeTxt = state.rollMode === '1x1' ? 'ROLL 1y1:' : 'ZONAS:';
+    rollStrip.innerHTML = `<span class="roll-label">${modeTxt}</span>` +
+      (state.waiters || []).slice(0, 6).map((w, i) => {
+        const isTurn = state.rollMode === '1x1' && i === 0;
+        return `
+          <div class="waiter-pill ${isTurn ? 'active-turn' : ''}">
+            ${isTurn ? '<span class="w-badge">TURNO</span>' : `<span class="w-meta">#${i + 1}</span>`}
+            <span class="w-name">${w.name}</span>
+            <span class="w-meta">${w.tablesCount}m·${w.paxCount}p</span>
+          </div>
+        `;
+      }).join('');
+
+    // 3. Próximas reservaciones
+    const pendingRes = (state.reservations || []).filter(r => r.status === 'pending').slice(0, 3);
+    const resStrip = document.getElementById('resStrip');
+    resStrip.innerHTML = pendingRes.length
+      ? `<span>📅</span>` + pendingRes.map(r =>
+          `<span class="res-chip">${r.time} · ${r.name} (${r.pax}p · M${r.tableIds.join('+')})</span>`
+        ).join('')
+      : `<span style="color:var(--muted)">📅 Sin reservaciones pendientes</span>`;
+
+    // 4. Mapa SVG Horizontal fijo
+    const ns = 'http://www.w3.org/2000/svg';
+    svgEl.innerHTML = '';
+    const root = document.createElementNS(ns, 'g');
+    root.setAttribute('transform', 'translate(0, 640) rotate(-90)');
+    svgEl.appendChild(root);
+
+    const addEl = (parent, tag, attrs, text) => {
+      const el = document.createElementNS(ns, tag);
+      Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+      if (text !== undefined) el.textContent = text;
+      parent.appendChild(el);
+      return el;
+    };
+
+    const uprightText = (parent, x, y, text, attrs = {}) => {
+      const t = addEl(parent, 'text', { x, y, 'text-anchor': 'middle', 'dominant-baseline': 'central', ...attrs }, text);
+      t.setAttribute('transform', `rotate(90 ${x} ${y})`);
+      return t;
+    };
+
+    const getTable = id => state.tables.find(x => x.id === Number(id));
+
+    // Estructura arquitectónica
+    addEl(root, 'rect', { x: 26, y: 16, width: 146, height: 114, rx: 10, fill: '#1d142c', stroke: '#7c3aed', 'stroke-width': 1.8 });
+    uprightText(root, 99, 73, 'HOSTESS', { fill: '#e9d5ff', 'font-size': 11, 'font-weight': 900 });
+    uprightText(root, 248, 134, 'ENTRADA ↓', { fill: '#4ade80', 'font-size': 11, 'font-weight': 900 });
+
+    addEl(root, 'rect', { x: 26, y: 152, width: 588, height: 970, rx: 8, fill: '#0f1620', stroke: '#334155', 'stroke-width': 2.5 });
+    addEl(root, 'rect', { x: 374, y: 154, width: 238, height: 196, fill: '#182230', stroke: '#334155', 'stroke-width': 1.5 });
+    uprightText(root, 493, 252, 'COCINA', { fill: '#94a3b8', 'font-size': 18, 'font-weight': 900, 'letter-spacing': 3 });
+
+    addEl(root, 'rect', { x: 546, y: 350, width: 66, height: 324, fill: '#182230', stroke: '#334155', 'stroke-width': 1.2 });
+    addEl(root, 'rect', { x: 360, y: 380, width: 56, height: 34, rx: 4, fill: '#0284c7' });
+    uprightText(root, 388, 397, 'CAJA', { fill: '#fff', 'font-size': 10, 'font-weight': 900 });
+
+    addEl(root, 'rect', { x: 422, y: 354, width: 124, height: 220, fill: '#0f3636', stroke: '#334155', 'stroke-width': 1.2 });
+    uprightText(root, 484, 464, 'BAÑOS', { fill: '#99f6e4', 'font-size': 12, 'font-weight': 900 });
+
+    addEl(root, 'rect', { x: 326, y: 582, width: 92, height: 92, fill: '#14532d', stroke: '#334155', 'stroke-width': 1.3 });
+    addEl(root, 'rect', { x: 418, y: 582, width: 92, height: 92, fill: '#7c2d12', stroke: '#334155', 'stroke-width': 1.3 });
+
+    addEl(root, 'path', { d: 'M 380 682 L 612 682 L 612 796 C 495 796 420 755 380 682 Z', fill: '#4a4036', stroke: '#a8a29e', 'stroke-width': 2 });
+    uprightText(root, 520, 734, 'BARRA', { fill: '#f5f5f4', 'font-size': 15, 'font-weight': 900 });
+
+    addEl(root, 'rect', { x: 28, y: 960, width: 584, height: 160, fill: '#14532d', stroke: '#334155', 'stroke-width': 2 });
+    uprightText(root, 40, 1040, 'TERRAZA', { fill: '#86efac', 'font-size': 10, 'font-weight': 900 });
+
+    // Líneas de grupos juntados
+    Object.values(state.groups || {}).forEach(g => {
+      const gt = g.tableIds.map(getTable).filter(Boolean);
+      for (let i = 0; i < gt.length - 1; i++) {
+        addEl(root, 'line', {
+          x1: gt[i].x + gt[i].w / 2, y1: gt[i].y + gt[i].h / 2,
+          x2: gt[i + 1].x + gt[i + 1].w / 2, y2: gt[i + 1].y + gt[i + 1].h / 2,
+          stroke: '#f97316', 'stroke-width': 8, 'stroke-linecap': 'round'
+        });
+      }
+    });
+
+    // Mesas
+    state.tables.forEach(t => {
+      const isHigh = HIGH_TABLES.has(t.id);
+      let fill = '#d6b48c', stroke = '#22c55e', strokeW = 2.4, txtCol = '#0f172a', extra = '';
+
+      if (t.status === 'free') {
+        fill = t.ptr ? '#d6a478' : (t.color || '#d6b48c');
+        stroke = state.rollMode === 'stations' ? (STATION_COLORS[t.zone] || '#22c55e') : '#22c55e';
+        txtCol = t.color === '#16a34a' ? '#fff' : '#0f172a';
+      } else if (t.status === 'occupied') {
+        fill = '#991b1b'; stroke = '#ef4444'; txtCol = '#fff';
+      } else if (t.status === 'reserved') {
+        fill = '#854d0e'; stroke = '#eab308'; txtCol = '#fef08a';
+      } else if (t.status === 'check') {
+        fill = '#075985'; stroke = '#38bdf8'; txtCol = '#e0f2fe';
+      }
+
+      const ts = t.groupId && state.groups[t.groupId] ? state.groups[t.groupId].seatedAt : t.seatedAt;
+      const mins = minsSince(ts);
+      if ((t.status === 'occupied' || t.status === 'check') && mins >= 90) {
+        stroke = '#ff0033'; strokeW = 4; extra = 'alert-stroke';
+      }
+
+      const attrs = { x: t.x, y: t.y, width: t.w, height: t.h, rx: 7, fill, stroke, 'stroke-width': strokeW, class: extra };
+      if (isHigh) attrs['stroke-dasharray'] = '5 3';
+      addEl(root, 'rect', attrs);
+
+      const cx = t.x + t.w / 2, cy = t.y + t.h / 2;
+      if (t.status === 'occupied' || t.status === 'check') {
+        const g = t.groupId ? state.groups[t.groupId] : null;
+        const waiterShort = (g ? g.waiter : t.waiter || '').slice(0, 5);
+        const paxVal = g ? g.pax : t.pax;
+        uprightText(root, cx - 10, cy, String(t.id), { fill: txtCol, 'font-size': 16, 'font-weight': 900 });
+        uprightText(root, cx + 10, cy, `${paxVal}p·${mins}m`, { fill: '#fde68a', 'font-size': 9.5, 'font-weight': 800 });
+        if (waiterShort) {
+          uprightText(root, cx + 21, cy, waiterShort, { fill: '#e2e8f0', 'font-size': 8, 'font-weight': 700 });
+        }
+      } else {
+        uprightText(root, cx, cy, String(t.id), { fill: txtCol, 'font-size': 17, 'font-weight': 900 });
+      }
+    });
+
+    // Bancos de Barra
+    (state.barSeats || []).forEach(b => {
+      let fill = '#1e293b', stroke = '#f97316';
+      if (b.status === 'occupied') { fill = '#991b1b'; stroke = '#ef4444'; }
+      else if (b.status === 'reserved') { fill = '#854d0e'; stroke = '#eab308'; }
+      else if (b.status === 'check') { fill = '#075985'; stroke = '#38bdf8'; }
+      addEl(root, 'circle', { cx: b.x, cy: b.y, r: 17, fill, stroke, 'stroke-width': 2.2 });
+      uprightText(root, b.x, b.y, b.id, { fill: '#fff', 'font-size': 10.5, 'font-weight': 900 });
+    });
+  }
+
+  window.addEventListener('storage', (e) => {
+    if (e.key === STORAGE_KEY) renderMonitor();
+  });
+
+  setInterval(renderMonitor, 5000);
+  renderMonitor();
+})();
+</script>
+</body>
+</html>
