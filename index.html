@@ -7,6 +7,8 @@
   <link rel="icon" type="image/png" href="./Icono_EstrellaCW_BCO.png" />
   <link rel="apple-touch-icon" href="./Icono_EstrellaCW_BCO.png" />
   <meta name="theme-color" content="#0b0f14" />
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <style>
     :root {
       --bg: #0b0f14;
@@ -1107,13 +1109,59 @@
     return saved;
   }
 
+  // === CONEXIÓN FIREBASE REALTIME DATABASE ===
+  const firebaseConfig = {
+    apiKey: "AIzaSyBGPKiWpsTsdQDKs7zYgcMF9PX6LHU4VHo",
+    authDomain: "central-wings-altacia.firebaseapp.com",
+    databaseURL: "https://central-wings-altacia-default-rtdb.firebaseio.com",
+    projectId: "central-wings-altacia",
+    storageBucket: "central-wings-altacia.firebasestorage.app",
+    messagingSenderId: "1015358986223",
+    appId: "1:1015358986223:web:cf3fc21a7e56d103a8481a"
+  };
+
+  let dbLiveRef = null;
+  let dbHistRef = null;
+  try {
+    if (window.firebase) {
+      if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+      dbLiveRef = firebase.database().ref('altacia/liveState');
+      dbHistRef = firebase.database().ref('altacia/reportsHistory');
+
+      dbLiveRef.on('value', (snap) => {
+        const val = snap.val();
+        if (!val || !Array.isArray(val.tables)) return;
+        val.groups = val.groups || {};
+        Object.values(val.groups).forEach(g => { g.tableIds = g.tableIds || []; });
+        val.reservations = (val.reservations || []).map(r => ({ ...r, tableIds: r.tableIds || [] }));
+        val.completedVisits = val.completedVisits || [];
+        val.waiters = val.waiters || [];
+        val.barSeats = val.barSeats || defaultBarSeats();
+        val.metrics = val.metrics || { shiftStart: Date.now(), peakPax: 0, peakTime: null, mergesCount: 0 };
+        state = val;
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        renderAll();
+      });
+
+      dbHistRef.on('value', (snap) => {
+        const val = snap.val();
+        if (Array.isArray(val)) {
+          reportsHistory = val;
+          try { localStorage.setItem(HISTORY_KEY, JSON.stringify(reportsHistory)); } catch (e) {}
+        }
+      });
+    }
+  } catch (e) { console.warn('Firebase offline:', e); }
+
   function saveState() {
     updatePeakMetrics();
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    if (dbLiveRef) dbLiveRef.set(state).catch(() => {});
   }
 
   function saveHistory() {
     try { localStorage.setItem(HISTORY_KEY, JSON.stringify(reportsHistory)); } catch (e) {}
+    if (dbHistRef) dbHistRef.set(reportsHistory).catch(() => {});
   }
 
   function saveSettings() {
@@ -1201,14 +1249,12 @@
     }
   }
 
-  // Ajusta pax de un mesero SIN consumir turno nuevo en el roll
   function adjustWaiterPax(waiterName, deltaPax) {
     if (!waiterName || waiterName === 'Barra' || !deltaPax) return;
     const w = state.waiters.find(x => x.name === waiterName);
     if (w) w.paxCount = Math.max(0, (w.paxCount || 0) + deltaPax);
   }
 
-  // Transfiere una mesa/grupo de un mesero a otro SIN alterar el orden del roll
   function transferWaiterStats(oldName, newName, pax) {
     if (!newName || oldName === newName) return;
     const oldW = state.waiters.find(x => x.name === oldName);
@@ -1911,7 +1957,6 @@
     const g = state.groups[gid];
     if (!g) return;
 
-    // Liberar únicamente la mesa seleccionada
     const freedT = getTable(tableId);
     if (freedT) {
       freedT.status = 'free'; freedT.groupId = null; freedT.pax = 0;
@@ -1920,7 +1965,6 @@
 
     g.tableIds = g.tableIds.filter(id => id !== tableId);
 
-    // Si solo queda 1 mesa en el grupo, regresarla a mesa individual conservando reloj y mesero
     if (g.tableIds.length === 1) {
       const lastId = g.tableIds[0];
       const lastT = getTable(lastId);

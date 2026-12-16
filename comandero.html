@@ -6,6 +6,8 @@
   <title>CENTRAL WINGS · Altacia — Monitor Comanderos</title>
   <link rel="icon" type="image/png" href="./Icono_EstrellaCW_BCO.png" />
   <meta name="theme-color" content="#080c11" />
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <style>
     :root {
       --bg: #080c11;
@@ -30,7 +32,7 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       overflow: hidden;
       user-select: none;
-      pointer-events: none; /* 100% SOLO LECTURA */
+      pointer-events: none;
       cursor: default;
     }
 
@@ -45,7 +47,6 @@
       gap: 8px;
     }
 
-    /* FLOATING TOP HUD */
     .hud-top {
       display: flex;
       align-items: center;
@@ -73,10 +74,11 @@
 
     .live-dot {
       width: 9px; height: 9px; border-radius: 50%;
-      background: var(--green);
-      box-shadow: 0 0 10px var(--green);
+      background: var(--yellow);
+      box-shadow: 0 0 10px var(--yellow);
       animation: blink 1.6s infinite;
     }
+    .live-dot.online { background: var(--green); box-shadow: 0 0 10px var(--green); }
 
     @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 
@@ -87,7 +89,6 @@
     .aforo-bar { width: 110px; height: 9px; background: #0b0f14; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
     .aforo-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--green), var(--orange)); transition: width 0.3s ease; }
 
-    /* FLOATING ROLL BAR */
     .roll-strip {
       display: flex;
       align-items: center;
@@ -137,7 +138,6 @@
     .waiter-pill.active-turn .w-name { color: #86efac; }
     .w-meta { font-size: 11px; color: var(--muted); font-weight: 700; }
 
-    /* MAIN HORIZONTAL MAP */
     .map-wrap {
       flex: 1;
       min-height: 0;
@@ -147,13 +147,8 @@
       position: relative;
     }
 
-    #monitorSvg {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
+    #monitorSvg { width: 100%; height: 100%; display: block; }
 
-    /* FLOATING BOTTOM HUD */
     .hud-bottom {
       display: flex;
       align-items: center;
@@ -201,10 +196,9 @@
 <body>
 
 <div class="screen">
-  <!-- TOP FLOATING HUD -->
   <header class="hud-top">
     <div class="pill">
-      <span class="live-dot"></span>
+      <span class="live-dot" id="liveDot"></span>
       <img src="./CW_BCO_HORIZONTAL.png" alt="CENTRAL WINGS" class="logo-img"
            onerror="this.style.display='none';document.getElementById('lf').style.display='block';" />
       <div class="logo-fallback" id="lf"><span>CENTR☆L</span> WINGS</div>
@@ -221,12 +215,10 @@
     <div class="roll-strip" id="rollStrip"></div>
   </header>
 
-  <!-- HORIZONTAL COMPACT MAP (OPTIMIZED FOR 4:3 / 5:4) -->
   <main class="map-wrap">
     <svg id="monitorSvg" viewBox="0 0 1140 640" preserveAspectRatio="xMidYMid meet"></svg>
   </main>
 
-  <!-- BOTTOM FLOATING HUD -->
   <footer class="hud-bottom">
     <div class="pill legend">
       <span class="leg-item"><i class="leg-dot" style="background:var(--green)"></i>Libre</span>
@@ -245,20 +237,54 @@
 <script>
 (() => {
   const STORAGE_KEY = 'cw_altacia_gh_v2';
-  const FIXED_TABLES = new Set([7, 8, 9]);
   const HIGH_TABLES = new Set([7, 8, 9, 30, 31, 32]);
   const STATION_COLORS = {
     'Exterior': '#a855f7', 'Entrada': '#38bdf8', 'Salón': '#22c55e',
     'Canchas': '#f97316', 'Terraza': '#eab308'
   };
 
-  function loadState() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) return JSON.parse(raw);
-    } catch (e) {}
-    return null;
+  const firebaseConfig = {
+    apiKey: "AIzaSyBGPKiWpsTsdQDKs7zYgcMF9PX6LHU4VHo",
+    authDomain: "central-wings-altacia.firebaseapp.com",
+    databaseURL: "https://central-wings-altacia-default-rtdb.firebaseio.com",
+    projectId: "central-wings-altacia",
+    storageBucket: "central-wings-altacia.firebasestorage.app",
+    messagingSenderId: "1015358986223",
+    appId: "1:1015358986223:web:cf3fc21a7e56d103a8481a"
+  };
+
+  let currentState = null;
+
+  function normalizeState(val) {
+    if (!val || !Array.isArray(val.tables)) return null;
+    val.groups = val.groups || {};
+    Object.values(val.groups).forEach(g => { g.tableIds = g.tableIds || []; });
+    val.reservations = (val.reservations || []).map(r => ({ ...r, tableIds: r.tableIds || [] }));
+    val.waiters = val.waiters || [];
+    val.barSeats = val.barSeats || [];
+    return val;
   }
+
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) currentState = normalizeState(JSON.parse(raw));
+  } catch (e) {}
+
+  try {
+    if (window.firebase) {
+      if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+      firebase.database().ref('.info/connected').on('value', (snap) => {
+        document.getElementById('liveDot').classList.toggle('online', snap.val() === true);
+      });
+      firebase.database().ref('altacia/liveState').on('value', (snap) => {
+        const val = normalizeState(snap.val());
+        if (val) {
+          currentState = val;
+          renderMonitor();
+        }
+      });
+    }
+  } catch (e) { console.warn('Firebase error:', e); }
 
   function minsSince(ts) {
     return ts ? Math.max(0, Math.floor((Date.now() - ts) / 60000)) : 0;
@@ -272,15 +298,14 @@
 
   function renderMonitor() {
     updateClock();
-    const state = loadState();
+    const state = currentState;
     const svgEl = document.getElementById('monitorSvg');
 
     if (!state || !Array.isArray(state.tables)) {
-      svgEl.innerHTML = `<text x="570" y="320" fill="#94a3b8" font-size="22" font-weight="800" text-anchor="middle">Esperando conexión con el panel de Hostess...</text>`;
+      svgEl.innerHTML = `<text x="570" y="320" fill="#94a3b8" font-size="22" font-weight="800" text-anchor="middle">Esperando datos del panel de Hostess...</text>`;
       return;
     }
 
-    // 1. Aforo
     let tablesPax = 0, freeTables = 0, barPax = 0, barFree = 0;
     const countedGroups = new Set();
     state.tables.forEach(t => {
@@ -296,12 +321,12 @@
         }
       }
     });
-    (state.barSeats || []).forEach(b => {
+    state.barSeats.forEach(b => {
       if (b.status === 'free') barFree++;
       if (b.status === 'occupied' || b.status === 'check') barPax += Number(b.pax || 0);
     });
 
-    const totalCap = state.tables.reduce((s, t) => s + t.cap, 0) + (state.barSeats?.length || 6);
+    const totalCap = state.tables.reduce((s, t) => s + t.cap, 0) + (state.barSeats.length || 6);
     const totalPax = tablesPax + barPax;
     const pct = Math.round((totalPax / totalCap) * 100);
     document.getElementById('aforoTxt').textContent = `${totalPax} / ${totalCap} pax (${pct}%)`;
@@ -309,11 +334,10 @@
     document.getElementById('freeTxt').textContent = freeTables;
     document.getElementById('barTxt').textContent = `${barFree}/6`;
 
-    // 2. Roll flotante
     const rollStrip = document.getElementById('rollStrip');
     const modeTxt = state.rollMode === '1x1' ? 'ROLL 1y1:' : 'ZONAS:';
     rollStrip.innerHTML = `<span class="roll-label">${modeTxt}</span>` +
-      (state.waiters || []).slice(0, 6).map((w, i) => {
+      state.waiters.slice(0, 6).map((w, i) => {
         const isTurn = state.rollMode === '1x1' && i === 0;
         return `
           <div class="waiter-pill ${isTurn ? 'active-turn' : ''}">
@@ -324,8 +348,7 @@
         `;
       }).join('');
 
-    // 3. Próximas reservaciones
-    const pendingRes = (state.reservations || []).filter(r => r.status === 'pending').slice(0, 3);
+    const pendingRes = state.reservations.filter(r => r.status === 'pending').slice(0, 3);
     const resStrip = document.getElementById('resStrip');
     resStrip.innerHTML = pendingRes.length
       ? `<span>📅</span>` + pendingRes.map(r =>
@@ -333,7 +356,6 @@
         ).join('')
       : `<span style="color:var(--muted)">📅 Sin reservaciones pendientes</span>`;
 
-    // 4. Mapa SVG Horizontal fijo
     const ns = 'http://www.w3.org/2000/svg';
     svgEl.innerHTML = '';
     const root = document.createElementNS(ns, 'g');
@@ -356,7 +378,6 @@
 
     const getTable = id => state.tables.find(x => x.id === Number(id));
 
-    // Estructura arquitectónica
     addEl(root, 'rect', { x: 26, y: 16, width: 146, height: 114, rx: 10, fill: '#1d142c', stroke: '#7c3aed', 'stroke-width': 1.8 });
     uprightText(root, 99, 73, 'HOSTESS', { fill: '#e9d5ff', 'font-size': 11, 'font-weight': 900 });
     uprightText(root, 248, 134, 'ENTRADA ↓', { fill: '#4ade80', 'font-size': 11, 'font-weight': 900 });
@@ -381,8 +402,7 @@
     addEl(root, 'rect', { x: 28, y: 960, width: 584, height: 160, fill: '#14532d', stroke: '#334155', 'stroke-width': 2 });
     uprightText(root, 40, 1040, 'TERRAZA', { fill: '#86efac', 'font-size': 10, 'font-weight': 900 });
 
-    // Líneas de grupos juntados
-    Object.values(state.groups || {}).forEach(g => {
+    Object.values(state.groups).forEach(g => {
       const gt = g.tableIds.map(getTable).filter(Boolean);
       for (let i = 0; i < gt.length - 1; i++) {
         addEl(root, 'line', {
@@ -393,7 +413,6 @@
       }
     });
 
-    // Mesas
     state.tables.forEach(t => {
       const isHigh = HIGH_TABLES.has(t.id);
       let fill = '#d6b48c', stroke = '#22c55e', strokeW = 2.4, txtCol = '#0f172a', extra = '';
@@ -435,8 +454,7 @@
       }
     });
 
-    // Bancos de Barra
-    (state.barSeats || []).forEach(b => {
+    state.barSeats.forEach(b => {
       let fill = '#1e293b', stroke = '#f97316';
       if (b.status === 'occupied') { fill = '#991b1b'; stroke = '#ef4444'; }
       else if (b.status === 'reserved') { fill = '#854d0e'; stroke = '#eab308'; }
@@ -446,11 +464,7 @@
     });
   }
 
-  window.addEventListener('storage', (e) => {
-    if (e.key === STORAGE_KEY) renderMonitor();
-  });
-
-  setInterval(renderMonitor, 5000);
+  setInterval(renderMonitor, 15000);
   renderMonitor();
 })();
 </script>
