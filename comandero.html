@@ -11,8 +11,8 @@
   <style>
     :root {
       --bg: #080c11;
-      --glass: rgba(18, 24, 33, 0.88);
-      --border: rgba(51, 65, 85, 0.75);
+      --glass: rgba(18, 24, 33, 0.9);
+      --border: rgba(51, 65, 85, 0.8);
       --text: #f1f5f9;
       --muted: #94a3b8;
       --green: #22c55e;
@@ -22,7 +22,7 @@
       --blue: #38bdf8;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
     html, body {
       width: 100vw;
@@ -32,7 +32,6 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       overflow: hidden;
       user-select: none;
-      pointer-events: none;
       cursor: default;
     }
 
@@ -86,7 +85,7 @@
 
     .aforo-pill { flex: 0 1 auto; gap: 10px; }
     .aforo-val { font-size: 14px; font-weight: 900; white-space: nowrap; }
-    .aforo-bar { width: 110px; height: 9px; background: #0b0f14; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+    .aforo-bar { width: 105px; height: 9px; background: #0b0f14; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
     .aforo-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--green), var(--orange)); transition: width 0.3s ease; }
 
     .roll-strip {
@@ -114,7 +113,7 @@
       padding: 5px 10px;
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
       white-space: nowrap;
       box-shadow: 0 4px 14px rgba(0,0,0,0.35);
     }
@@ -125,6 +124,12 @@
       box-shadow: 0 0 18px rgba(34, 197, 94, 0.35);
     }
 
+    .waiter-pill.just-assigned {
+      border: 1.5px solid var(--orange);
+      background: rgba(249, 115, 22, 0.16);
+      box-shadow: 0 0 14px rgba(249, 115, 22, 0.3);
+    }
+
     .w-badge {
       font-size: 9px;
       font-weight: 900;
@@ -132,6 +137,22 @@
       color: #052e16;
       padding: 2px 5px;
       border-radius: 5px;
+    }
+
+    .w-last-tag {
+      font-size: 10px;
+      font-weight: 900;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: #0b0f14;
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+    }
+
+    .w-last-tag.fresh {
+      background: var(--orange);
+      border-color: #fdba74;
+      color: #ffffff;
     }
 
     .w-name { font-size: 13px; font-weight: 900; }
@@ -148,6 +169,8 @@
     }
 
     #monitorSvg { width: 100%; height: 100%; display: block; }
+    .clickable-tbl { cursor: pointer; }
+    .clickable-tbl:hover rect, .clickable-tbl:hover circle { filter: brightness(1.18); }
 
     .hud-bottom {
       display: flex;
@@ -184,6 +207,79 @@
       padding: 4px 9px;
       border-radius: 9px;
       white-space: nowrap;
+    }
+
+    /* READ-ONLY INSPECT POPOVER */
+    .info-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.48);
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .info-overlay.open { display: flex; }
+
+    .info-card {
+      width: 100%;
+      max-width: 380px;
+      background: #121821;
+      border: 2px solid var(--border);
+      border-radius: 18px;
+      padding: 16px 18px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .info-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    .info-title { font-size: 18px; font-weight: 900; }
+    .info-status {
+      font-size: 11px; font-weight: 900; padding: 3px 9px; border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .info-guest-box {
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .info-guest-lbl { font-size: 10px; font-weight: 800; color: var(--blue); text-transform: uppercase; }
+    .info-guest-val { font-size: 20px; font-weight: 900; color: #ffffff; margin-top: 2px; }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .info-cell {
+      background: #0b0f14;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .info-cell-lbl { font-size: 10px; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+    .info-cell-val { font-size: 15px; font-weight: 900; margin-top: 2px; }
+
+    .info-hint {
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+      padding-top: 2px;
     }
 
     @keyframes pulseAlert {
@@ -226,6 +322,7 @@
       <span class="leg-item"><i class="leg-dot" style="background:var(--yellow)"></i>Reservada</span>
       <span class="leg-item"><i class="leg-dot" style="background:var(--blue)"></i>Cuenta</span>
       <span class="leg-item"><i class="leg-dot" style="background:var(--orange)"></i>Juntada / Barra (<b id="barTxt">6/6</b>)</span>
+      <span style="color:#bae6fd;font-size:11px;">👆 Toca una mesa para ver detalles</span>
     </div>
 
     <div class="pill res-strip" id="resStrip">
@@ -234,9 +331,14 @@
   </footer>
 </div>
 
+<!-- READ-ONLY INFO POPOVER -->
+<div class="info-overlay" id="infoOverlay">
+  <div class="info-card" id="infoCard"></div>
+</div>
+
 <script>
 (() => {
-  const STORAGE_KEY = 'cw_altacia_gh_v2';
+  const STORAGE_KEY = 'cw_altacia_gh_v3';
   const HIGH_TABLES = new Set([7, 8, 9, 30, 31, 32]);
   const STATION_COLORS = {
     'Exterior': '#a855f7', 'Entrada': '#38bdf8', 'Salón': '#22c55e',
@@ -254,14 +356,25 @@
   };
 
   let currentState = null;
+  let infoTimer = null;
+
+  function escHtml(str) {
+    return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  }
 
   function normalizeState(val) {
     if (!val || !Array.isArray(val.tables)) return null;
+    val.tables = val.tables.map(t => ({ guestName: '', notes: '', waiter: '', ...t }));
     val.groups = val.groups || {};
-    Object.values(val.groups).forEach(g => { g.tableIds = g.tableIds || []; });
+    Object.values(val.groups).forEach(g => {
+      g.tableIds = g.tableIds || [];
+      g.guestName = g.guestName || '';
+      g.notes = g.notes || '';
+    });
     val.reservations = (val.reservations || []).map(r => ({ ...r, tableIds: r.tableIds || [] }));
-    val.waiters = val.waiters || [];
-    val.barSeats = val.barSeats || [];
+    val.waiters = (val.waiters || []).map(w => ({ lastTable: '', lastAssignedAt: null, ...w }));
+    val.barSeats = (val.barSeats || []).map(b => ({ guestName: '', notes: '', ...b }));
+    if (val.lastAssignment === undefined) val.lastAssignment = null;
     return val;
   }
 
@@ -290,11 +403,57 @@
     return ts ? Math.max(0, Math.floor((Date.now() - ts) / 60000)) : 0;
   }
 
+  function formatTime(ts) {
+    if (!ts) return '—';
+    return new Date(ts).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+  }
+
   function updateClock() {
     document.getElementById('clock').textContent = new Date().toLocaleTimeString('es-MX', {
       hour: '2-digit', minute: '2-digit'
     });
   }
+
+  function closeInfoCard() {
+    document.getElementById('infoOverlay').classList.remove('open');
+    clearTimeout(infoTimer);
+  }
+
+  function showReadOnlyInfo(title, status, guestName, pax, waiter, seatedAt, notes) {
+    const statusMap = {
+      occupied: { txt: 'Ocupada', bg: '#991b1b', col: '#fecaca' },
+      check:    { txt: 'Cuenta',  bg: '#075985', col: '#bae6fd' },
+      reserved: { txt: 'Reservada', bg: '#854d0e', col: '#fef08a' },
+      free:     { txt: 'Libre',   bg: '#14532d', col: '#86efac' }
+    };
+    const st = statusMap[status] || statusMap.free;
+    const mins = minsSince(seatedAt);
+
+    document.getElementById('infoCard').innerHTML = `
+      <div class="info-head">
+        <div class="info-title">${escHtml(title)}</div>
+        <span class="info-status" style="background:${st.bg};color:${st.col}">${st.txt}</span>
+      </div>
+      <div class="info-guest-box">
+        <div class="info-guest-lbl">A nombre de</div>
+        <div class="info-guest-val">${guestName ? escHtml(guestName) : '<span style="color:var(--muted);font-size:15px">Sin nombre registrado</span>'}</div>
+      </div>
+      <div class="info-grid">
+        <div class="info-cell"><div class="info-cell-lbl">Mesero</div><div class="info-cell-val">${escHtml(waiter || '—')}</div></div>
+        <div class="info-cell"><div class="info-cell-lbl">Comensales</div><div class="info-cell-val">${pax ? pax + ' pax' : '—'}</div></div>
+        <div class="info-cell"><div class="info-cell-lbl">Tiempo</div><div class="info-cell-val">${seatedAt ? mins + ' min' : '—'}</div></div>
+        <div class="info-cell"><div class="info-cell-lbl">Entrada</div><div class="info-cell-val">${formatTime(seatedAt)}</div></div>
+      </div>
+      ${notes ? `<div class="info-cell" style="font-size:12.5px">📝 ${escHtml(notes)}</div>` : ''}
+      <div class="info-hint">Solo lectura · Toca fuera para cerrar (se cierra solo en 10s)</div>
+    `;
+
+    document.getElementById('infoOverlay').classList.add('open');
+    clearTimeout(infoTimer);
+    infoTimer = setTimeout(closeInfoCard, 10000);
+  }
+
+  document.getElementById('infoOverlay').addEventListener('click', closeInfoCard);
 
   function renderMonitor() {
     updateClock();
@@ -334,16 +493,21 @@
     document.getElementById('freeTxt').textContent = freeTables;
     document.getElementById('barTxt').textContent = `${barFree}/6`;
 
+    const latestWaiter = state.lastAssignment ? state.lastAssignment.waiter : '';
     const rollStrip = document.getElementById('rollStrip');
     const modeTxt = state.rollMode === '1x1' ? 'ROLL 1y1:' : 'ZONAS:';
     rollStrip.innerHTML = `<span class="roll-label">${modeTxt}</span>` +
       state.waiters.slice(0, 6).map((w, i) => {
         const isTurn = state.rollMode === '1x1' && i === 0;
+        const isLatest = latestWaiter && latestWaiter === w.name && w.lastTable;
+        const lastBadge = w.lastTable
+          ? `<span class="w-last-tag ${isLatest ? 'fresh' : ''}">${isLatest ? '🔔 ' : '↳ '}${escHtml(w.lastTable)}</span>`
+          : '';
         return `
-          <div class="waiter-pill ${isTurn ? 'active-turn' : ''}">
+          <div class="waiter-pill ${isTurn ? 'active-turn' : (isLatest ? 'just-assigned' : '')}">
             ${isTurn ? '<span class="w-badge">TURNO</span>' : `<span class="w-meta">#${i + 1}</span>`}
-            <span class="w-name">${w.name}</span>
-            <span class="w-meta">${w.tablesCount}m·${w.paxCount}p</span>
+            <span class="w-name">${escHtml(w.name)}</span>
+            ${lastBadge}
           </div>
         `;
       }).join('');
@@ -352,7 +516,7 @@
     const resStrip = document.getElementById('resStrip');
     resStrip.innerHTML = pendingRes.length
       ? `<span>📅</span>` + pendingRes.map(r =>
-          `<span class="res-chip">${r.time} · ${r.name} (${r.pax}p · M${r.tableIds.join('+')})</span>`
+          `<span class="res-chip">${r.time} · ${escHtml(r.name)} (${r.pax}p · M${r.tableIds.join('+')})</span>`
         ).join('')
       : `<span style="color:var(--muted)">📅 Sin reservaciones pendientes</span>`;
 
@@ -414,6 +578,7 @@
     });
 
     state.tables.forEach(t => {
+      const grp = addEl(root, 'g', { class: 'clickable-tbl' });
       const isHigh = HIGH_TABLES.has(t.id);
       let fill = '#d6b48c', stroke = '#22c55e', strokeW = 2.4, txtCol = '#0f172a', extra = '';
 
@@ -429,7 +594,8 @@
         fill = '#075985'; stroke = '#38bdf8'; txtCol = '#e0f2fe';
       }
 
-      const ts = t.groupId && state.groups[t.groupId] ? state.groups[t.groupId].seatedAt : t.seatedAt;
+      const g = t.groupId && state.groups[t.groupId] ? state.groups[t.groupId] : null;
+      const ts = g ? g.seatedAt : t.seatedAt;
       const mins = minsSince(ts);
       if ((t.status === 'occupied' || t.status === 'check') && mins >= 90) {
         stroke = '#ff0033'; strokeW = 4; extra = 'alert-stroke';
@@ -437,30 +603,51 @@
 
       const attrs = { x: t.x, y: t.y, width: t.w, height: t.h, rx: 7, fill, stroke, 'stroke-width': strokeW, class: extra };
       if (isHigh) attrs['stroke-dasharray'] = '5 3';
-      addEl(root, 'rect', attrs);
+      addEl(grp, 'rect', attrs);
 
       const cx = t.x + t.w / 2, cy = t.y + t.h / 2;
+      const guestName = (g ? g.guestName : t.guestName) || '';
+      const waiterName = (g ? g.waiter : t.waiter) || '';
+      const paxVal = g ? g.pax : t.pax;
+
       if (t.status === 'occupied' || t.status === 'check') {
-        const g = t.groupId ? state.groups[t.groupId] : null;
-        const waiterShort = (g ? g.waiter : t.waiter || '').slice(0, 5);
-        const paxVal = g ? g.pax : t.pax;
-        uprightText(root, cx - 10, cy, String(t.id), { fill: txtCol, 'font-size': 16, 'font-weight': 900 });
-        uprightText(root, cx + 10, cy, `${paxVal}p·${mins}m`, { fill: '#fde68a', 'font-size': 9.5, 'font-weight': 800 });
-        if (waiterShort) {
-          uprightText(root, cx + 21, cy, waiterShort, { fill: '#e2e8f0', 'font-size': 8, 'font-weight': 700 });
+        const tagLine = guestName ? guestName.slice(0, 7) : waiterName.slice(0, 6);
+        uprightText(grp, cx - 12, cy, String(t.id), { fill: txtCol, 'font-size': 15, 'font-weight': 900, 'pointer-events': 'none' });
+        uprightText(grp, cx + 4, cy, `${paxVal}p·${mins}m`, { fill: '#fde68a', 'font-size': 8.5, 'font-weight': 800, 'pointer-events': 'none' });
+        if (tagLine) {
+          uprightText(grp, cx + 17, cy, tagLine, {
+            fill: guestName ? '#7dd3fc' : '#e2e8f0',
+            'font-size': 8, 'font-weight': 800, 'pointer-events': 'none'
+          });
         }
+      } else if (t.status === 'reserved') {
+        uprightText(grp, cx - 8, cy, String(t.id), { fill: txtCol, 'font-size': 16, 'font-weight': 900, 'pointer-events': 'none' });
+        uprightText(grp, cx + 11, cy, guestName ? guestName.slice(0, 7) : 'RES', { fill: '#fef08a', 'font-size': 8, 'font-weight': 800, 'pointer-events': 'none' });
       } else {
-        uprightText(root, cx, cy, String(t.id), { fill: txtCol, 'font-size': 17, 'font-weight': 900 });
+        uprightText(grp, cx, cy, String(t.id), { fill: txtCol, 'font-size': 17, 'font-weight': 900, 'pointer-events': 'none' });
       }
+
+      grp.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const title = g ? `Grupo M${g.tableIds.join(' + ')}` : `Mesa ${t.id} (${t.zone})`;
+        const notes = g ? g.notes : t.notes;
+        showReadOnlyInfo(title, t.status, guestName, paxVal, waiterName, ts, notes);
+      });
     });
 
     state.barSeats.forEach(b => {
+      const grp = addEl(root, 'g', { class: 'clickable-tbl' });
       let fill = '#1e293b', stroke = '#f97316';
       if (b.status === 'occupied') { fill = '#991b1b'; stroke = '#ef4444'; }
       else if (b.status === 'reserved') { fill = '#854d0e'; stroke = '#eab308'; }
       else if (b.status === 'check') { fill = '#075985'; stroke = '#38bdf8'; }
-      addEl(root, 'circle', { cx: b.x, cy: b.y, r: 17, fill, stroke, 'stroke-width': 2.2 });
-      uprightText(root, b.x, b.y, b.id, { fill: '#fff', 'font-size': 10.5, 'font-weight': 900 });
+      addEl(grp, 'circle', { cx: b.x, cy: b.y, r: 17, fill, stroke, 'stroke-width': 2.2 });
+      uprightText(grp, b.x, b.y, b.id, { fill: '#fff', 'font-size': 10.5, 'font-weight': 900, 'pointer-events': 'none' });
+
+      grp.addEventListener('click', (e) => {
+        e.stopPropagation();
+        showReadOnlyInfo(`Barra · Banco ${b.id}`, b.status, b.guestName || '', b.pax, 'Barra', b.seatedAt, b.notes || '');
+      });
     });
   }
 

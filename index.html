@@ -206,7 +206,7 @@
 
     /* LEFT WAITER SIDEBAR */
     .roll-sidebar {
-      width: 118px;
+      width: 124px;
       flex-shrink: 0;
       background: var(--panel);
       border-right: 1px solid var(--border);
@@ -264,7 +264,7 @@
       padding: 6px;
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 3px;
       transition: all 0.2s ease;
       cursor: pointer;
     }
@@ -273,6 +273,11 @@
       background: rgba(34, 197, 94, 0.16);
       border: 1.5px solid var(--green);
       box-shadow: 0 0 12px rgba(34, 197, 94, 0.18);
+    }
+
+    .waiter-card.just-assigned {
+      border-color: rgba(249, 115, 22, 0.75);
+      background: rgba(249, 115, 22, 0.1);
     }
 
     .waiter-top {
@@ -308,6 +313,26 @@
       color: var(--muted);
       display: flex;
       justify-content: space-between;
+    }
+
+    .waiter-last {
+      font-size: 9.5px;
+      font-weight: 800;
+      color: #cbd5e1;
+      background: #0b0f14;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 2px 5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .waiter-last.fresh {
+      background: rgba(249, 115, 22, 0.22);
+      border-color: var(--orange);
+      color: #fed7aa;
     }
 
     .roll-actions {
@@ -760,7 +785,7 @@
         padding: 8px 14px;
       }
       .topbar-row2 { min-width: 340px; }
-      .roll-sidebar { width: 165px; padding: 8px; }
+      .roll-sidebar { width: 175px; padding: 8px; }
       .waiter-name { font-size: 13px; }
     }
 
@@ -931,7 +956,7 @@
 
 <script>
 (() => {
-  const STORAGE_KEY = 'cw_altacia_gh_v2';
+  const STORAGE_KEY = 'cw_altacia_gh_v3';
   const HISTORY_KEY = 'cw_altacia_reports_v1';
   const SETTINGS_KEY = 'cw_altacia_settings_v1';
   const MANAGER_PIN = '1234';
@@ -1040,6 +1065,7 @@
       status: 'free',
       pax: 0,
       waiter: '',
+      guestName: '',
       seatedAt: null,
       groupId: null,
       notes: ''
@@ -1048,12 +1074,12 @@
 
   function defaultBarSeats() {
     return [
-      { id: 'B1', x: 356, y: 706, status: 'free', pax: 0, seatedAt: null, notes: '' },
-      { id: 'B2', x: 382, y: 742, status: 'free', pax: 0, seatedAt: null, notes: '' },
-      { id: 'B3', x: 416, y: 774, status: 'free', pax: 0, seatedAt: null, notes: '' },
-      { id: 'B4', x: 458, y: 798, status: 'free', pax: 0, seatedAt: null, notes: '' },
-      { id: 'B5', x: 504, y: 814, status: 'free', pax: 0, seatedAt: null, notes: '' },
-      { id: 'B6', x: 552, y: 822, status: 'free', pax: 0, seatedAt: null, notes: '' }
+      { id: 'B1', x: 356, y: 706, status: 'free', pax: 0, guestName: '', seatedAt: null, notes: '' },
+      { id: 'B2', x: 382, y: 742, status: 'free', pax: 0, guestName: '', seatedAt: null, notes: '' },
+      { id: 'B3', x: 416, y: 774, status: 'free', pax: 0, guestName: '', seatedAt: null, notes: '' },
+      { id: 'B4', x: 458, y: 798, status: 'free', pax: 0, guestName: '', seatedAt: null, notes: '' },
+      { id: 'B5', x: 504, y: 814, status: 'free', pax: 0, guestName: '', seatedAt: null, notes: '' },
+      { id: 'B6', x: 552, y: 822, status: 'free', pax: 0, guestName: '', seatedAt: null, notes: '' }
     ];
   }
 
@@ -1063,11 +1089,12 @@
       barSeats: defaultBarSeats(),
       groups: {},
       waiters: [
-        { name: 'Carlos', tablesCount: 0, paxCount: 0, totalMin: 0, completedCount: 0, station: 'Salón' },
-        { name: 'Sofía',  tablesCount: 0, paxCount: 0, totalMin: 0, completedCount: 0, station: 'Terraza' },
-        { name: 'Diego',  tablesCount: 0, paxCount: 0, totalMin: 0, completedCount: 0, station: 'Canchas' },
-        { name: 'Valeria',tablesCount: 0, paxCount: 0, totalMin: 0, completedCount: 0, station: 'Entrada' }
+        { name: 'Carlos', tablesCount: 0, paxCount: 0, totalMin: 0, completedCount: 0, station: 'Salón',   lastTable: '', lastAssignedAt: null },
+        { name: 'Sofía',  tablesCount: 0, paxCount: 0, totalMin: 0, completedCount: 0, station: 'Terraza', lastTable: '', lastAssignedAt: null },
+        { name: 'Diego',  tablesCount: 0, paxCount: 0, totalMin: 0, completedCount: 0, station: 'Canchas', lastTable: '', lastAssignedAt: null },
+        { name: 'Valeria',tablesCount: 0, paxCount: 0, totalMin: 0, completedCount: 0, station: 'Entrada', lastTable: '', lastAssignedAt: null }
       ],
+      lastAssignment: null, // { waiter, tableLabel, guestName, pax, at }
       rollMode: '1x1',
       reservations: [],
       completedVisits: [],
@@ -1099,14 +1126,27 @@
     } catch (e) { return fallback; }
   }
 
+  function normalizeState(val) {
+    if (!val || !Array.isArray(val.tables) || val.tables.length !== 49) return null;
+    val.tables = val.tables.map(t => ({ guestName: '', notes: '', waiter: '', ...t }));
+    val.groups = val.groups || {};
+    Object.values(val.groups).forEach(g => {
+      g.tableIds = g.tableIds || [];
+      g.guestName = g.guestName || '';
+      g.notes = g.notes || '';
+    });
+    val.reservations = (val.reservations || []).map(r => ({ ...r, tableIds: r.tableIds || [] }));
+    val.completedVisits = val.completedVisits || [];
+    val.waiters = (val.waiters || []).map(w => ({ lastTable: '', lastAssignedAt: null, ...w }));
+    val.barSeats = (val.barSeats || defaultBarSeats()).map(b => ({ guestName: '', notes: '', ...b }));
+    val.metrics = val.metrics || { shiftStart: Date.now(), peakPax: 0, peakTime: null, mergesCount: 0 };
+    if (val.lastAssignment === undefined) val.lastAssignment = null;
+    return val;
+  }
+
   function loadState() {
-    const saved = loadJSON(STORAGE_KEY, null);
-    if (!saved || !Array.isArray(saved.tables) || saved.tables.length !== 49) {
-      return defaultState();
-    }
-    if (!saved.metrics) saved.metrics = { shiftStart: Date.now(), peakPax: 0, peakTime: null, mergesCount: 0 };
-    if (!Array.isArray(saved.completedVisits)) saved.completedVisits = [];
-    return saved;
+    const saved = normalizeState(loadJSON(STORAGE_KEY, null));
+    return saved || defaultState();
   }
 
   // === CONEXIÓN FIREBASE REALTIME DATABASE ===
@@ -1129,15 +1169,8 @@
       dbHistRef = firebase.database().ref('altacia/reportsHistory');
 
       dbLiveRef.on('value', (snap) => {
-        const val = snap.val();
-        if (!val || !Array.isArray(val.tables)) return;
-        val.groups = val.groups || {};
-        Object.values(val.groups).forEach(g => { g.tableIds = g.tableIds || []; });
-        val.reservations = (val.reservations || []).map(r => ({ ...r, tableIds: r.tableIds || [] }));
-        val.completedVisits = val.completedVisits || [];
-        val.waiters = val.waiters || [];
-        val.barSeats = val.barSeats || defaultBarSeats();
-        val.metrics = val.metrics || { shiftStart: Date.now(), peakPax: 0, peakTime: null, mergesCount: 0 };
+        const val = normalizeState(snap.val());
+        if (!val) return;
         state = val;
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
         renderAll();
@@ -1174,6 +1207,10 @@
     el.classList.add('show');
     clearTimeout(toast._t);
     toast._t = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  function escHtml(str) {
+    return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
   }
 
   function getTable(id) {
@@ -1236,12 +1273,18 @@
   }
 
   /* ==================== WAITER ROLL & COUNTS ==================== */
-  function assignWaiterTurn(waiterName, pax) {
+  function assignWaiterTurn(waiterName, pax, tableLabel = '', guestName = '') {
     if (!waiterName || waiterName === 'Barra') return;
     const idx = state.waiters.findIndex(w => w.name === waiterName);
     if (idx === -1) return;
+    const now = Date.now();
     state.waiters[idx].tablesCount += 1;
     state.waiters[idx].paxCount += Number(pax || 0);
+    if (tableLabel) {
+      state.waiters[idx].lastTable = tableLabel;
+      state.waiters[idx].lastAssignedAt = now;
+      state.lastAssignment = { waiter: waiterName, tableLabel, guestName: guestName || '', pax: Number(pax || 0), at: now };
+    }
 
     if (state.rollMode === '1x1') {
       const [moved] = state.waiters.splice(idx, 1);
@@ -1255,7 +1298,7 @@
     if (w) w.paxCount = Math.max(0, (w.paxCount || 0) + deltaPax);
   }
 
-  function transferWaiterStats(oldName, newName, pax) {
+  function transferWaiterStats(oldName, newName, pax, tableLabel = '') {
     if (!newName || oldName === newName) return;
     const oldW = state.waiters.find(x => x.name === oldName);
     const newW = state.waiters.find(x => x.name === newName);
@@ -1266,6 +1309,11 @@
     if (newW) {
       newW.tablesCount = (newW.tablesCount || 0) + 1;
       newW.paxCount = (newW.paxCount || 0) + Number(pax || 0);
+      if (tableLabel) {
+        newW.lastTable = tableLabel;
+        newW.lastAssignedAt = Date.now();
+        state.lastAssignment = { waiter: newName, tableLabel, guestName: '', pax: Number(pax || 0), at: Date.now() };
+      }
     }
   }
 
@@ -1283,24 +1331,35 @@
     const tag = document.getElementById('rollModeTag');
     tag.textContent = state.rollMode === '1x1' ? '1 y 1' : 'Zonas';
 
+    const latestWaiter = state.lastAssignment ? state.lastAssignment.waiter : '';
+
     list.innerHTML = '';
     state.waiters.forEach((w, idx) => {
       const isFirst = state.rollMode === '1x1' && idx === 0;
+      const isLatest = latestWaiter && latestWaiter === w.name && w.lastTable;
       const card = document.createElement('div');
-      card.className = 'waiter-card' + (isFirst ? ' active-turn' : '');
+      card.className = 'waiter-card' + (isFirst ? ' active-turn' : (isLatest ? ' just-assigned' : ''));
       const subRight = state.rollMode === 'stations'
         ? `<span style="color:${STATION_COLORS[w.station] || '#94a3b8'};font-weight:800">${w.station}</span>`
         : `<span>#${idx + 1}</span>`;
 
+      const lastHtml = w.lastTable
+        ? `<div class="waiter-last ${isLatest ? 'fresh' : ''}">
+             <span>${isLatest ? '🔔 Recién:' : 'Última:'}</span>
+             <b>${escHtml(w.lastTable)}</b>
+           </div>`
+        : '';
+
       card.innerHTML = `
         <div class="waiter-top">
-          <span class="waiter-name">${w.name}</span>
+          <span class="waiter-name">${escHtml(w.name)}</span>
           ${isFirst ? '<span class="turn-pill">TURNO</span>' : subRight}
         </div>
         <div class="waiter-meta">
           <span>${w.tablesCount} mesas</span>
           <span>${w.paxCount} pax</span>
         </div>
+        ${lastHtml}
       `;
       card.onclick = () => openRollModal();
       list.appendChild(card);
@@ -1477,8 +1536,8 @@
       const cx = t.x + t.w / 2;
       const cy = t.y + t.h / 2;
 
-      uprightText(grp, cx, cy - (t.status !== 'free' && !forPrint ? 5 : 1), String(t.id), {
-        fill: textColor, 'font-size': 17, 'font-weight': 900, 'pointer-events': 'none'
+      uprightText(grp, cx, cy - (t.status !== 'free' && !forPrint ? 6 : 1), String(t.id), {
+        fill: textColor, 'font-size': 16.5, 'font-weight': 900, 'pointer-events': 'none'
       });
 
       if (forPrint) {
@@ -1486,9 +1545,13 @@
       } else if (t.status === 'occupied' || t.status === 'check') {
         const g = t.groupId ? state.groups[t.groupId] : null;
         const paxShow = g ? `G·${g.pax}p` : `${t.pax}p`;
-        uprightText(grp, cx, cy + 12, paxShow, { fill: '#fde68a', 'font-size': 9.5, 'font-weight': 800, 'pointer-events': 'none' });
+        const gName = (g ? g.guestName : t.guestName) || '';
+        uprightText(grp, cx, cy + 8, paxShow, { fill: '#fde68a', 'font-size': 9, 'font-weight': 800, 'pointer-events': 'none' });
+        if (gName) {
+          uprightText(grp, cx, cy + 18, gName.slice(0, 7), { fill: '#bae6fd', 'font-size': 7.5, 'font-weight': 800, 'pointer-events': 'none' });
+        }
       } else if (t.status === 'reserved') {
-        uprightText(grp, cx, cy + 12, 'RES', { fill: '#fef08a', 'font-size': 9, 'font-weight': 900, 'pointer-events': 'none' });
+        uprightText(grp, cx, cy + 11, 'RES', { fill: '#fef08a', 'font-size': 9, 'font-weight': 900, 'pointer-events': 'none' });
       }
 
       if (isHigh) {
@@ -1630,7 +1693,7 @@
   function getWaiterOptions(selectedName, showTurnTag = true) {
     const def = selectedName || (state.waiters[0] ? state.waiters[0].name : '');
     return state.waiters.map((w, i) =>
-      `<option value="${w.name}" ${w.name === def ? 'selected' : ''}>${w.name}${showTurnTag && state.rollMode === '1x1' && i === 0 ? ' (EN TURNO)' : ''}</option>`
+      `<option value="${escHtml(w.name)}" ${w.name === def ? 'selected' : ''}>${escHtml(w.name)}${showTurnTag && state.rollMode === '1x1' && i === 0 ? ' (EN TURNO)' : ''}</option>`
     ).join('');
   }
 
@@ -1652,6 +1715,10 @@
 
       openModal(`Mesa ${t.id} (${t.cap} pax)`, `
         <div style="font-size:12px;color:var(--muted)">Zona: <b>${t.zone}</b>${highTag}</div>
+        <div class="field">
+          <label>A nombre de (Cliente)</label>
+          <input type="text" id="inGuest" class="input" placeholder="Ej. Juan Pérez, Fam. López..." value="${escHtml(t.guestName)}" />
+        </div>
         <div class="row-2">
           <div class="field">
             <label>Comensales</label>
@@ -1664,7 +1731,7 @@
         </div>
         <div class="field">
           <label>Notas (opcional)</label>
-          <input type="text" id="inNotes" class="input" placeholder="Ej. Cumpleaños, piden pantalla..." value="${t.notes || ''}" />
+          <input type="text" id="inNotes" class="input" placeholder="Ej. Cumpleaños, piden pantalla..." value="${escHtml(t.notes)}" />
         </div>
         <div class="row-2">
           <button class="btn btn-green" id="btnSeatTable">✅ Sentar Mesa</button>
@@ -1675,20 +1742,23 @@
       document.getElementById('btnSeatTable').onclick = () => {
         const pax = Math.max(1, Number(document.getElementById('inPax').value || 1));
         const waiter = document.getElementById('inWaiter').value;
+        const guestName = document.getElementById('inGuest').value.trim();
         t.status = 'occupied';
         t.pax = pax;
         t.waiter = waiter;
+        t.guestName = guestName;
         t.seatedAt = Date.now();
         t.notes = document.getElementById('inNotes').value.trim();
-        assignWaiterTurn(waiter, pax);
+        assignWaiterTurn(waiter, pax, `M${t.id}`, guestName);
         saveState();
         renderAll();
         closeModal();
-        toast(`Mesa ${t.id} ocupada (${pax} pax · ${waiter})`);
+        toast(`Mesa ${t.id} → ${waiter}${guestName ? ' (' + guestName + ')' : ''}`);
       };
 
       document.getElementById('btnMarkRes').onclick = () => {
         t.status = t.status === 'reserved' ? 'free' : 'reserved';
+        t.guestName = document.getElementById('inGuest').value.trim();
         saveState();
         renderAll();
         closeModal();
@@ -1696,6 +1766,14 @@
     } else {
       const mins = minsSince(t.seatedAt);
       openModal(`Mesa ${t.id} · Ocupada`, `
+        <div class="list-card" style="gap:7px;">
+          <div class="section-mini">A nombre de (Cliente)</div>
+          <div style="display:flex;gap:8px;">
+            <input type="text" id="editGuest" class="input" style="padding:8px 10px;font-size:13px;" placeholder="Sin nombre..." value="${escHtml(t.guestName)}" />
+            <button class="btn btn-blue" id="btnSaveGuest" style="white-space:nowrap;">💾</button>
+          </div>
+        </div>
+
         <div class="kpi-grid">
           <div class="kpi-box">
             <div class="kpi-label">Comensales</div>
@@ -1716,7 +1794,7 @@
           </div>
         </div>
 
-        ${t.notes ? `<div class="list-card" style="font-size:12px">📝 ${t.notes}</div>` : ''}
+        ${t.notes ? `<div class="list-card" style="font-size:12px">📝 ${escHtml(t.notes)}</div>` : ''}
 
         <div class="row-2">
           <button class="btn" id="btnMoveTable">🔄 Mover mesa</button>
@@ -1730,6 +1808,12 @@
           <button class="btn btn-green" id="btnFreeTable">🟢 Liberar Mesa</button>
         </div>
       `);
+
+      document.getElementById('btnSaveGuest').onclick = () => {
+        t.guestName = document.getElementById('editGuest').value.trim();
+        saveState(); renderAll();
+        toast(`Nombre actualizado: ${t.guestName || 'Sin nombre'}`);
+      };
 
       document.getElementById('btnPaxPlus').onclick = () => {
         t.pax += 1;
@@ -1747,7 +1831,7 @@
       document.getElementById('btnChgWaiter').onclick = () => {
         const newW = document.getElementById('chgWaiterSel').value;
         if (newW === t.waiter) return toast('Ya está asignado ese mesero');
-        transferWaiterStats(t.waiter, newW, t.pax);
+        transferWaiterStats(t.waiter, newW, t.pax, `M${t.id}`);
         t.waiter = newW;
         saveState(); renderAll(); openSingleTableModal(t.id);
         toast(`Mesa ${t.id} transferida a ${newW}`);
@@ -1766,8 +1850,8 @@
       };
 
       document.getElementById('btnFreeTable').onclick = () => {
-        recordCompletedVisit('table', `Mesa ${t.id}`, t.pax, t.waiter, t.seatedAt, false);
-        t.status = 'free'; t.pax = 0; t.waiter = ''; t.seatedAt = null; t.notes = '';
+        recordCompletedVisit('table', `Mesa ${t.id}`, t.pax, t.waiter, t.seatedAt, false, t.guestName);
+        t.status = 'free'; t.pax = 0; t.waiter = ''; t.guestName = ''; t.seatedAt = null; t.notes = '';
         saveState(); renderAll(); closeModal();
         toast(`Mesa ${t.id} liberada (${mins} min)`);
       };
@@ -1782,7 +1866,7 @@
 
     openModal(`🔄 Mover Mesa ${fromId} a...`, `
       <div style="font-size:12px;color:var(--muted)">
-        Se conservarán <b>${src.pax} pax</b>, mesero <b>${src.waiter || '—'}</b> y su hora original de entrada (<b>${formatTime(src.seatedAt)}</b>).
+        Se conservarán <b>${src.guestName ? escHtml(src.guestName) + ' · ' : ''}${src.pax} pax</b>, mesero <b>${escHtml(src.waiter) || '—'}</b> y su hora original de entrada (<b>${formatTime(src.seatedAt)}</b>).
       </div>
       <div class="chip-wrap" style="max-height:240px;overflow-y:auto;">
         ${freeList.map(ft => `
@@ -1800,11 +1884,15 @@
         dest.status = src.status;
         dest.pax = src.pax;
         dest.waiter = src.waiter;
+        dest.guestName = src.guestName;
         dest.seatedAt = src.seatedAt;
         dest.notes = src.notes;
         dest.groupId = null;
 
-        src.status = 'free'; src.pax = 0; src.waiter = ''; src.seatedAt = null; src.notes = '';
+        const wObj = state.waiters.find(w => w.name === src.waiter);
+        if (wObj && wObj.lastTable === `M${fromId}`) wObj.lastTable = `M${dest.id}`;
+
+        src.status = 'free'; src.pax = 0; src.waiter = ''; src.guestName = ''; src.seatedAt = null; src.notes = '';
         saveState(); renderAll(); closeModal();
         toast(`🔄 Clientes movidos de M${fromId} → M${dest.id}`);
       };
@@ -1863,33 +1951,37 @@
 
           state.groups[gid] = {
             id: gid, tableIds: ids, pax: totalPax,
-            waiter: base.waiter, seatedAt: base.seatedAt,
-            status: base.status, notes: base.notes
+            waiter: base.waiter, guestName: base.guestName || '',
+            seatedAt: base.seatedAt, status: base.status, notes: base.notes
           };
 
           ids.forEach(id => {
             const tb = getTable(id);
-            tb.status = base.status;
-            tb.groupId = gid;
-            tb.pax = totalPax;
-            tb.waiter = base.waiter;
-            tb.seatedAt = base.seatedAt;
-            tb.notes = base.notes;
+            tb.status = base.status; tb.groupId = gid; tb.pax = totalPax;
+            tb.waiter = base.waiter; tb.guestName = base.guestName || '';
+            tb.seatedAt = base.seatedAt; tb.notes = base.notes;
           });
+
+          const wObj = state.waiters.find(w => w.name === base.waiter);
+          if (wObj && wObj.lastTable === `M${base.id}`) wObj.lastTable = `M${ids.join('+')}`;
 
           state.metrics.mergesCount = (state.metrics.mergesCount || 0) + 1;
           adjustWaiterPax(base.waiter, extraPax);
           saveState(); renderAll(); openGroupModal(gid);
-          toast(`🔗 M${base.id} + M${newId} unidas (${totalPax} pax)`);
+          toast(`🔗 M${ids.join('+')} unidas (${totalPax} pax)`);
         } else {
           const g = state.groups[refId];
+          const oldLabel = `M${g.tableIds.join('+')}`;
           g.tableIds = [...g.tableIds, newId].sort((a, b) => a - b);
           g.pax += extraPax;
           g.tableIds.forEach(id => {
             const tb = getTable(id);
             tb.status = g.status; tb.groupId = g.id; tb.pax = g.pax;
-            tb.waiter = g.waiter; tb.seatedAt = g.seatedAt; tb.notes = g.notes;
+            tb.waiter = g.waiter; tb.guestName = g.guestName || '';
+            tb.seatedAt = g.seatedAt; tb.notes = g.notes;
           });
+          const wObj = state.waiters.find(w => w.name === g.waiter);
+          if (wObj && wObj.lastTable === oldLabel) wObj.lastTable = `M${g.tableIds.join('+')}`;
           adjustWaiterPax(g.waiter, extraPax);
           saveState(); renderAll(); openGroupModal(g.id);
           toast(`➕ Mesa ${newId} agregada al grupo (${g.pax} pax)`);
@@ -1899,7 +1991,7 @@
   }
 
   /* ==================== GRUPOS (JUNTADAS + SEPARACIÓN PARCIAL) ==================== */
-  function openGroupSeatModal(tableIds, presetPax = null, presetNotes = '') {
+  function openGroupSeatModal(tableIds, presetPax = null, presetNotes = '', presetGuest = '') {
     const sorted = [...tableIds].sort((a, b) => a - b);
     const totalCap = sorted.reduce((s, id) => s + (getTable(id)?.cap || 4), 0);
     const defWaiter = state.waiters[0]?.name || '';
@@ -1907,6 +1999,10 @@
     openModal(`Juntar Mesas: ${sorted.join(' + ')}`, `
       <div style="font-size:12px;color:var(--muted)">
         Capacidad combinada: <b>${totalCap} pax</b> · Se tomarán automáticamente como <b>una sola mesa ocupada</b>.
+      </div>
+      <div class="field">
+        <label>A nombre de (Cliente)</label>
+        <input type="text" id="gGuest" class="input" value="${escHtml(presetGuest)}" placeholder="Ej. Fam. Ramírez, Cumple Juan..." />
       </div>
       <div class="row-2">
         <div class="field">
@@ -1920,7 +2016,7 @@
       </div>
       <div class="field">
         <label>Notas</label>
-        <input type="text" id="gNotes" class="input" value="${presetNotes}" placeholder="Ej. Grupo cumpleaños..." />
+        <input type="text" id="gNotes" class="input" value="${escHtml(presetNotes)}" placeholder="Ej. Grupo cumpleaños..." />
       </div>
       <button class="btn btn-orange" id="btnConfirmGroup">🔗 Ocupar Mesas Juntas</button>
     `);
@@ -1928,27 +2024,29 @@
     document.getElementById('btnConfirmGroup').onclick = () => {
       const pax = Math.max(1, Number(document.getElementById('gPax').value || totalCap));
       const waiter = document.getElementById('gWaiter').value;
+      const guestName = document.getElementById('gGuest').value.trim();
       const notes = document.getElementById('gNotes').value.trim();
-      createOccupiedGroup(sorted, pax, waiter, notes);
+      createOccupiedGroup(sorted, pax, waiter, notes, guestName);
       exitMergeMode();
       closeModal();
-      toast(`Grupo M${sorted.join('+')} ocupado (${pax} pax · ${waiter})`);
+      toast(`Grupo M${sorted.join('+')} → ${waiter}${guestName ? ' (' + guestName + ')' : ''}`);
     };
   }
 
-  function createOccupiedGroup(tableIds, pax, waiter, notes = '') {
+  function createOccupiedGroup(tableIds, pax, waiter, notes = '', guestName = '') {
     const gid = 'G_' + Date.now();
     const now = Date.now();
-    state.groups[gid] = { id: gid, tableIds, pax, waiter, seatedAt: now, status: 'occupied', notes };
+    const label = `M${tableIds.join('+')}`;
+    state.groups[gid] = { id: gid, tableIds, pax, waiter, guestName, seatedAt: now, status: 'occupied', notes };
     tableIds.forEach(id => {
       const t = getTable(id);
       if (t) {
         t.status = 'occupied'; t.groupId = gid; t.pax = pax;
-        t.waiter = waiter; t.seatedAt = now; t.notes = notes;
+        t.waiter = waiter; t.guestName = guestName; t.seatedAt = now; t.notes = notes;
       }
     });
     state.metrics.mergesCount = (state.metrics.mergesCount || 0) + 1;
-    assignWaiterTurn(waiter, pax);
+    assignWaiterTurn(waiter, pax, label, guestName);
     saveState();
     renderAll();
   }
@@ -1960,7 +2058,7 @@
     const freedT = getTable(tableId);
     if (freedT) {
       freedT.status = 'free'; freedT.groupId = null; freedT.pax = 0;
-      freedT.waiter = ''; freedT.seatedAt = null; freedT.notes = '';
+      freedT.waiter = ''; freedT.guestName = ''; freedT.seatedAt = null; freedT.notes = '';
     }
 
     g.tableIds = g.tableIds.filter(id => id !== tableId);
@@ -1973,6 +2071,7 @@
         lastT.status = g.status;
         lastT.pax = g.pax;
         lastT.waiter = g.waiter;
+        lastT.guestName = g.guestName || '';
         lastT.seatedAt = g.seatedAt;
         lastT.notes = g.notes;
       }
@@ -1991,6 +2090,14 @@
     const mins = minsSince(g.seatedAt);
 
     openModal(`Grupo Junto: M${g.tableIds.join(' + ')}`, `
+      <div class="list-card" style="gap:7px;">
+        <div class="section-mini">A nombre de (Cliente)</div>
+        <div style="display:flex;gap:8px;">
+          <input type="text" id="editGrpGuest" class="input" style="padding:8px 10px;font-size:13px;" placeholder="Sin nombre..." value="${escHtml(g.guestName)}" />
+          <button class="btn btn-blue" id="btnSaveGrpGuest" style="white-space:nowrap;">💾</button>
+        </div>
+      </div>
+
       <div class="kpi-grid">
         <div class="kpi-box">
           <div class="kpi-label">Comensales (1 cuenta)</div>
@@ -2023,13 +2130,20 @@
         </div>
       </div>
 
-      ${g.notes ? `<div class="list-card" style="font-size:12px">📝 ${g.notes}</div>` : ''}
+      ${g.notes ? `<div class="list-card" style="font-size:12px">📝 ${escHtml(g.notes)}</div>` : ''}
 
       <div class="row-2">
         <button class="btn btn-blue" id="btnGrpCheck">${g.status === 'check' ? 'Volver a Ocupada' : '🔵 Pidieron Cuenta'}</button>
         <button class="btn btn-green" id="btnGrpFree">🟢 Liberar Todo</button>
       </div>
     `);
+
+    document.getElementById('btnSaveGrpGuest').onclick = () => {
+      g.guestName = document.getElementById('editGrpGuest').value.trim();
+      g.tableIds.forEach(id => { const t = getTable(id); if (t) t.guestName = g.guestName; });
+      saveState(); renderAll();
+      toast(`Nombre actualizado: ${g.guestName || 'Sin nombre'}`);
+    };
 
     document.getElementById('btnGrpPlus').onclick = () => {
       g.pax += 1;
@@ -2055,7 +2169,7 @@
     document.getElementById('btnChgGrpWaiter').onclick = () => {
       const newW = document.getElementById('chgGrpWaiterSel').value;
       if (newW === g.waiter) return toast('Ya está asignado ese mesero');
-      transferWaiterStats(g.waiter, newW, g.pax);
+      transferWaiterStats(g.waiter, newW, g.pax, `M${g.tableIds.join('+')}`);
       g.waiter = newW;
       g.tableIds.forEach(id => { const t = getTable(id); if (t) t.waiter = newW; });
       saveState(); renderAll(); openGroupModal(gid);
@@ -2069,10 +2183,10 @@
     };
 
     document.getElementById('btnGrpFree').onclick = () => {
-      recordCompletedVisit('group', `M${g.tableIds.join('+')}`, g.pax, g.waiter, g.seatedAt, true);
+      recordCompletedVisit('group', `M${g.tableIds.join('+')}`, g.pax, g.waiter, g.seatedAt, true, g.guestName);
       g.tableIds.forEach(id => {
         const t = getTable(id);
-        if (t) { t.status = 'free'; t.groupId = null; t.pax = 0; t.waiter = ''; t.seatedAt = null; t.notes = ''; }
+        if (t) { t.status = 'free'; t.groupId = null; t.pax = 0; t.waiter = ''; t.guestName = ''; t.seatedAt = null; t.notes = ''; }
       });
       delete state.groups[gid];
       saveState(); renderAll(); closeModal();
@@ -2091,6 +2205,10 @@
           Atendido por <b>Barra (Bartender)</b>. Suma al aforo total pero <b>no consume</b> el turno del roll de meseros.
         </div>
         <div class="field">
+          <label>Nombre del cliente (opcional)</label>
+          <input type="text" id="barGuest" class="input" placeholder="Ej. Luis" value="${escHtml(b.guestName)}" />
+        </div>
+        <div class="field">
           <label>Personas en ${b.id}</label>
           <input type="number" id="barPax" class="input" min="1" max="2" value="1" />
         </div>
@@ -2102,17 +2220,20 @@
       document.getElementById('btnSeatBar').onclick = () => {
         b.status = 'occupied';
         b.pax = Math.max(1, Number(document.getElementById('barPax').value || 1));
+        b.guestName = document.getElementById('barGuest').value.trim();
         b.seatedAt = Date.now();
         saveState(); renderAll(); closeModal();
         toast(`Banco ${b.id} ocupado (${b.pax} pax)`);
       };
       document.getElementById('btnResBar').onclick = () => {
         b.status = b.status === 'reserved' ? 'free' : 'reserved';
+        b.guestName = document.getElementById('barGuest').value.trim();
         saveState(); renderAll(); closeModal();
       };
     } else {
       const mins = minsSince(b.seatedAt);
       openModal(`Barra · ${b.id} Ocupado`, `
+        ${b.guestName ? `<div class="list-card" style="font-size:13px">👤 A nombre de: <b>${escHtml(b.guestName)}</b></div>` : ''}
         <div class="kpi-grid">
           <div class="kpi-box">
             <div class="kpi-label">Personas</div>
@@ -2133,18 +2254,18 @@
       document.getElementById('btnBarMinus').onclick = () => { if (b.pax > 1) { b.pax -= 1; saveState(); renderAll(); openBarSeatModal(bid); } };
       document.getElementById('btnBarCheck').onclick = () => { b.status = b.status === 'check' ? 'occupied' : 'check'; saveState(); renderAll(); closeModal(); };
       document.getElementById('btnBarFree').onclick = () => {
-        recordCompletedVisit('bar', `Barra ${b.id}`, b.pax, 'Barra', b.seatedAt, false);
-        b.status = 'free'; b.pax = 0; b.seatedAt = null;
+        recordCompletedVisit('bar', `Barra ${b.id}`, b.pax, 'Barra', b.seatedAt, false, b.guestName);
+        b.status = 'free'; b.pax = 0; b.guestName = ''; b.seatedAt = null;
         saveState(); renderAll(); closeModal();
         toast(`Banco ${b.id} liberado`);
       };
     }
   }
 
-  function recordCompletedVisit(type, label, pax, waiter, seatedAt, wasMerged) {
+  function recordCompletedVisit(type, label, pax, waiter, seatedAt, wasMerged, guestName = '') {
     const freedAt = Date.now();
     const durationMin = seatedAt ? Math.max(1, Math.round((freedAt - seatedAt) / 60000)) : 0;
-    state.completedVisits.push({ type, label, pax: Number(pax || 0), waiter: waiter || '—', seatedAt, freedAt, durationMin, wasMerged });
+    state.completedVisits.push({ type, label, guestName, pax: Number(pax || 0), waiter: waiter || '—', seatedAt, freedAt, durationMin, wasMerged });
 
     if (waiter && waiter !== 'Barra') {
       const w = state.waiters.find(x => x.name === waiter);
@@ -2241,13 +2362,13 @@
         ? pending.map(r => `
             <div class="list-card">
               <div style="display:flex;justify-content:space-between;align-items:center;">
-                <strong>${r.name} · ${r.pax} pax</strong>
+                <strong>${escHtml(r.name)} · ${r.pax} pax</strong>
                 <span style="color:var(--yellow);font-weight:900;font-size:12px">🕒 ${r.time}</span>
               </div>
               <div style="font-size:12px;color:var(--muted)">
                 Mesas: <b style="color:#fff">${r.tableIds.map(id => 'M' + id).join(' + ')}</b>
                 ${r.tableIds.length > 1 ? '<span style="color:var(--orange);font-weight:800"> (Juntada)</span>' : ''}
-                ${r.notes ? ` · ${r.notes}` : ''}
+                ${r.notes ? ` · ${escHtml(r.notes)}` : ''}
               </div>
               <div class="row-2" style="margin-top:4px">
                 <button class="btn btn-green" data-arrive="${r.id}">✅ Ya llegaron</button>
@@ -2359,7 +2480,7 @@
         state.reservations.push(resObj);
         selectedResTables.forEach(id => {
           const t = getTable(id);
-          if (t && t.status === 'free') t.status = 'reserved';
+          if (t && t.status === 'free') { t.status = 'reserved'; t.guestName = name; }
         });
         saveState(); renderAll(); renderResContent();
         toast(`Reservación guardada: ${name}`);
@@ -2372,17 +2493,17 @@
           r.status = 'arrived';
           const waiter = state.waiters[0]?.name || '';
           if (r.tableIds.length > 1) {
-            createOccupiedGroup(r.tableIds, r.pax, waiter, `Reserva: ${r.name}${r.notes ? ' · ' + r.notes : ''}`);
+            createOccupiedGroup(r.tableIds, r.pax, waiter, r.notes || '', r.name);
           } else {
             const t = getTable(r.tableIds[0]);
             if (t) {
-              t.status = 'occupied'; t.pax = r.pax; t.waiter = waiter; t.seatedAt = Date.now();
-              t.notes = `Reserva: ${r.name}${r.notes ? ' · ' + r.notes : ''}`;
-              assignWaiterTurn(waiter, r.pax);
+              t.status = 'occupied'; t.pax = r.pax; t.waiter = waiter; t.guestName = r.name;
+              t.seatedAt = Date.now(); t.notes = r.notes || '';
+              assignWaiterTurn(waiter, r.pax, `M${t.id}`, r.name);
             }
           }
           saveState(); renderAll(); closeModal();
-          toast(`¡Llegó ${r.name}! Sentados en ${r.tableIds.map(x => 'M' + x).join('+')}`);
+          toast(`¡Llegó ${r.name}! Sentados en M${r.tableIds.join('+')}`);
         };
       });
 
@@ -2393,7 +2514,7 @@
           r.status = 'cancelled';
           r.tableIds.forEach(id => {
             const t = getTable(id);
-            if (t && t.status === 'reserved') t.status = 'free';
+            if (t && t.status === 'reserved') { t.status = 'free'; t.guestName = ''; }
           });
           saveState(); renderAll(); renderResContent();
           toast('Reservación cancelada');
@@ -2469,7 +2590,7 @@
         <strong>Desglose por Mesero</strong>
         ${r.waitersBreakdown.map(w => `
           <div style="display:flex;justify-content:space-between;border-top:1px solid var(--border);padding-top:4px;">
-            <span>${w.name}</span>
+            <span>${escHtml(w.name)}</span>
             <span><b>${w.tables}</b> mesas · <b>${w.pax}</b> pax · prom ${w.avgMin}m</span>
           </div>
         `).join('')}
@@ -2511,7 +2632,7 @@
 
     document.getElementById('btnResetShift').onclick = () => {
       if (!confirm('¿Reiniciar todas las mesas, contadores y visitas para empezar un turno nuevo? (El historial guardado NO se borra)')) return;
-      const keepWaiters = state.waiters.map(w => ({ ...w, tablesCount: 0, paxCount: 0, totalMin: 0, completedCount: 0 }));
+      const keepWaiters = state.waiters.map(w => ({ ...w, tablesCount: 0, paxCount: 0, totalMin: 0, completedCount: 0, lastTable: '', lastAssignedAt: null }));
       const keepPos = state.tables.map(t => ({ id: t.id, x: t.x, y: t.y }));
       state = defaultState();
       state.waiters = keepWaiters;
@@ -2621,8 +2742,8 @@
         ${state.waiters.map((w, i) => `
           <div class="list-card" style="flex-direction:row;align-items:center;justify-content:space-between;">
             <div>
-              <strong>${i + 1}. ${w.name}</strong>
-              <div style="font-size:11px;color:var(--muted)">${w.tablesCount} mesas · ${w.paxCount} pax</div>
+              <strong>${i + 1}. ${escHtml(w.name)}</strong>
+              <div style="font-size:11px;color:var(--muted)">${w.tablesCount} mesas · ${w.paxCount} pax${w.lastTable ? ' · Últ: ' + escHtml(w.lastTable) : ''}</div>
             </div>
             <div style="display:flex;gap:6px;align-items:center;">
               <select data-wstation="${i}" style="width:auto;padding:5px 8px;font-size:12px;">
@@ -2640,7 +2761,7 @@
     document.getElementById('btnAddW').onclick = () => {
       const name = document.getElementById('newWName').value.trim();
       if (!name) return;
-      state.waiters.push({ name, tablesCount: 0, paxCount: 0, totalMin: 0, completedCount: 0, station: 'Salón' });
+      state.waiters.push({ name, tablesCount: 0, paxCount: 0, totalMin: 0, completedCount: 0, station: 'Salón', lastTable: '', lastAssignedAt: null });
       saveState(); renderAll(); openRollModal();
     };
     document.querySelectorAll('[data-wstation]').forEach(sel => {
