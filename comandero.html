@@ -50,7 +50,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       z-index: 10;
       flex-wrap: wrap;
     }
@@ -83,9 +83,44 @@
 
     .clock { font-size: 16px; font-weight: 900; font-variant-numeric: tabular-nums; color: #fff; }
 
+    .audio-btn {
+      border: 1.5px solid var(--orange);
+      background: rgba(249, 115, 22, 0.22);
+      color: #fed7aa;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 11.5px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      animation: pulseBtn 1.5s infinite;
+    }
+
+    .audio-btn.ready {
+      border-color: rgba(34, 197, 94, 0.55);
+      background: rgba(34, 197, 94, 0.14);
+      color: #86efac;
+      animation: none;
+    }
+
+    .audio-btn.muted {
+      border-color: var(--border);
+      background: rgba(15, 23, 42, 0.7);
+      color: var(--muted);
+      animation: none;
+    }
+
+    @keyframes pulseBtn {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.45); }
+      50% { box-shadow: 0 0 0 7px rgba(249, 115, 22, 0); }
+    }
+
     .aforo-pill { flex: 0 1 auto; gap: 10px; }
     .aforo-val { font-size: 14px; font-weight: 900; white-space: nowrap; }
-    .aforo-bar { width: 105px; height: 9px; background: #0b0f14; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+    .aforo-bar { width: 100px; height: 9px; background: #0b0f14; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
     .aforo-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--green), var(--orange)); transition: width 0.3s ease; }
 
     .roll-strip {
@@ -159,6 +194,36 @@
     .waiter-pill.active-turn .w-name { color: #86efac; }
     .w-meta { font-size: 11px; color: var(--muted); font-weight: 700; }
 
+    /* FLOATING ALARM BANNER */
+    .alarm-banner {
+      position: absolute;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      background: linear-gradient(90deg, #dc2626, #f97316);
+      border: 2px solid #fef08a;
+      color: #ffffff;
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 0.3px;
+      box-shadow: 0 10px 32px rgba(249, 115, 22, 0.65);
+      animation: bannerFlash 0.85s infinite alternate;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    .alarm-banner.show { display: flex; }
+
+    @keyframes bannerFlash {
+      0% { transform: translateX(-50%) scale(1); box-shadow: 0 8px 28px rgba(239, 68, 68, 0.55); }
+      100% { transform: translateX(-50%) scale(1.03); box-shadow: 0 8px 36px rgba(250, 204, 21, 0.85); }
+    }
+
     .map-wrap {
       flex: 1;
       min-height: 0;
@@ -213,7 +278,7 @@
     .info-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.48);
+      background: rgba(0, 0, 0, 0.55);
       z-index: 50;
       display: none;
       align-items: center;
@@ -224,7 +289,7 @@
 
     .info-card {
       width: 100%;
-      max-width: 380px;
+      max-width: 440px;
       background: #121821;
       border: 2px solid var(--border);
       border-radius: 18px;
@@ -243,25 +308,39 @@
       padding-bottom: 8px;
     }
 
-    .info-title { font-size: 18px; font-weight: 900; }
+    .info-title { font-size: 19px; font-weight: 900; }
     .info-status {
-      font-size: 11px; font-weight: 900; padding: 3px 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 900; padding: 3px 10px; border-radius: 999px;
       text-transform: uppercase;
     }
 
+    .info-hero-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
     .info-guest-box {
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid rgba(56, 189, 248, 0.4);
+      background: rgba(56, 189, 248, 0.14);
+      border: 1.5px solid rgba(56, 189, 248, 0.55);
       border-radius: 12px;
       padding: 10px 12px;
     }
 
-    .info-guest-lbl { font-size: 10px; font-weight: 800; color: var(--blue); text-transform: uppercase; }
-    .info-guest-val { font-size: 20px; font-weight: 900; color: #ffffff; margin-top: 2px; }
+    .info-waiter-box {
+      background: rgba(34, 197, 94, 0.14);
+      border: 1.5px solid rgba(34, 197, 94, 0.6);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
 
-    .info-grid {
+    .info-guest-lbl { font-size: 10px; font-weight: 900; color: var(--blue); text-transform: uppercase; letter-spacing: 0.5px; }
+    .info-waiter-lbl { font-size: 10px; font-weight: 900; color: #4ade80; text-transform: uppercase; letter-spacing: 0.5px; }
+    .info-hero-val { font-size: 20px; font-weight: 900; color: #ffffff; margin-top: 3px; word-break: break-word; }
+
+    .info-grid-3 {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(3, 1fr);
       gap: 8px;
     }
 
@@ -282,11 +361,30 @@
       padding-top: 2px;
     }
 
+    /* ANIMACIONES DE PARPADEO PARA MESA RECIÉN ASIGNADA */
     @keyframes pulseAlert {
       0%, 100% { stroke-opacity: 1; }
       50% { stroke-opacity: 0.3; }
     }
     .alert-stroke { animation: pulseAlert 1.2s infinite; }
+
+    @keyframes newTableBlink {
+      0%, 100% {
+        fill: #f97316;
+        stroke: #fef08a;
+        stroke-width: 5;
+        filter: drop-shadow(0 0 12px #facc15);
+      }
+      50% {
+        fill: #dc2626;
+        stroke: #ffffff;
+        stroke-width: 6;
+        filter: drop-shadow(0 0 18px #ef4444);
+      }
+    }
+    .new-table-blink {
+      animation: newTableBlink 0.65s infinite ease-in-out;
+    }
   </style>
 </head>
 <body>
@@ -300,6 +398,7 @@
       <div class="logo-fallback" id="lf"><span>CENTR☆L</span> WINGS</div>
       <span style="font-size:10px;font-weight:900;color:var(--green);letter-spacing:0.8px;">ALTACIA</span>
       <span class="clock" id="clock">--:--</span>
+      <button class="audio-btn" id="btnAudio" title="Activar o silenciar alarma">🔔 Activar Sonido</button>
     </div>
 
     <div class="pill aforo-pill">
@@ -310,6 +409,8 @@
 
     <div class="roll-strip" id="rollStrip"></div>
   </header>
+
+  <div class="alarm-banner" id="alarmBanner"></div>
 
   <main class="map-wrap">
     <svg id="monitorSvg" viewBox="0 0 1140 640" preserveAspectRatio="xMidYMid meet"></svg>
@@ -322,7 +423,7 @@
       <span class="leg-item"><i class="leg-dot" style="background:var(--yellow)"></i>Reservada</span>
       <span class="leg-item"><i class="leg-dot" style="background:var(--blue)"></i>Cuenta</span>
       <span class="leg-item"><i class="leg-dot" style="background:var(--orange)"></i>Juntada / Barra (<b id="barTxt">6/6</b>)</span>
-      <span style="color:#bae6fd;font-size:11px;">👆 Toca una mesa para ver detalles</span>
+      <span style="color:#bae6fd;font-size:11px;">👆 Toca una mesa para ver detalles / silenciar alerta</span>
     </div>
 
     <div class="pill res-strip" id="resStrip">
@@ -358,6 +459,178 @@
   let currentState = null;
   let infoTimer = null;
 
+  // === SISTEMA DE ALARMA Y MESAS SIN CONFIRMAR ===
+  let hasInitialSnapshot = false;
+  const seenKeys = new Set();        // Claves ya vistas para no sonar por mesas viejas
+  const remoteAckedKeys = new Set(); // Claves confirmadas desde cualquier comandero
+  const unackedMap = new Map();      // alertKey -> { label, waiter, guestName, tableIds }
+
+  let audioCtx = null;
+  let audioUnlocked = false;
+  let audioMuted = false;
+  let alarmInterval = null;
+  let dbAckRef = null;
+
+  function updateAudioBtnUI() {
+    const btn = document.getElementById('btnAudio');
+    if (audioMuted) {
+      btn.className = 'audio-btn muted';
+      btn.textContent = '🔇 Silenciado';
+    } else if (audioUnlocked) {
+      btn.className = 'audio-btn ready';
+      btn.textContent = '🔊 Alarma ON';
+    } else {
+      btn.className = 'audio-btn';
+      btn.textContent = '🔔 Activar Sonido';
+    }
+  }
+
+  function unlockAudio() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      audioUnlocked = true;
+      updateAudioBtnUI();
+    } catch (e) {}
+  }
+
+  function playAlarmChime() {
+    if (audioMuted || !audioUnlocked || !audioCtx) return;
+    try {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      // Triple tono claro tipo timbre de restaurante (imposible de ignorar pero agradable)
+      const notes = [880, 1174.66, 1318.51];
+      notes.forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + i * 0.14);
+        gain.gain.setValueAtTime(0.001, now + i * 0.14);
+        gain.gain.exponentialRampToValueAtTime(0.32, now + i * 0.14 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.34);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + i * 0.14);
+        osc.stop(now + i * 0.14 + 0.36);
+      });
+    } catch (e) {}
+  }
+
+  function syncAlarmLoop() {
+    const banner = document.getElementById('alarmBanner');
+    if (unackedMap.size > 0) {
+      const alerts = Array.from(unackedMap.values());
+      const txt = alerts.map(a => `${a.label}${a.waiter ? ' (' + a.waiter + ')' : ''}`).join('  ·  ');
+      banner.textContent = `🔔 MESA NUEVA: ${txt} — Toca la mesa para ver detalles`;
+      banner.classList.add('show');
+
+      if (!alarmInterval) {
+        playAlarmChime();
+        alarmInterval = setInterval(playAlarmChime, 2100);
+      }
+    } else {
+      banner.classList.remove('show');
+      if (alarmInterval) {
+        clearInterval(alarmInterval);
+        alarmInterval = null;
+      }
+    }
+  }
+
+  function safeKey(raw) {
+    return String(raw).replace(/[.#$\[\]\/]/g, '_');
+  }
+
+  function getAlertKeyForTable(t, state) {
+    if (t.status !== 'occupied' && t.status !== 'check') return null;
+    if (t.groupId && state.groups[t.groupId]) {
+      const g = state.groups[t.groupId];
+      if (!g.seatedAt) return null;
+      return safeKey(`G_${g.id}_${g.seatedAt}`);
+    }
+    if (!t.seatedAt) return null;
+    return safeKey(`T_${t.id}_${t.seatedAt}`);
+  }
+
+  function detectNewAssignments(state) {
+    const currentOccupiedKeys = new Map();
+
+    // Recopilar todas las mesas/grupos actualmente ocupados
+    state.tables.forEach(t => {
+      const key = getAlertKeyForTable(t, state);
+      if (!key) return;
+      if (!currentOccupiedKeys.has(key)) {
+        const g = t.groupId && state.groups[t.groupId] ? state.groups[t.groupId] : null;
+        currentOccupiedKeys.set(key, {
+          label: g ? `M${g.tableIds.join('+')}` : `M${t.id}`,
+          waiter: (g ? g.waiter : t.waiter) || '',
+          guestName: (g ? g.guestName : t.guestName) || '',
+          tableIds: g ? [...g.tableIds] : [t.id]
+        });
+      }
+    });
+
+    if (!hasInitialSnapshot) {
+      // Primer carga: marcar las mesas ya sentadas como vistas para no sonar por mesas viejas
+      currentOccupiedKeys.forEach((_, k) => seenKeys.add(k));
+      hasInitialSnapshot = true;
+      syncAlarmLoop();
+      return;
+    }
+
+    // Quitar de unackedMap cualquier mesa que ya fue liberada o confirmada remotamente
+    for (const k of Array.from(unackedMap.keys())) {
+      if (!currentOccupiedKeys.has(k) || remoteAckedKeys.has(k)) {
+        unackedMap.delete(k);
+      }
+    }
+
+    // Detectar nuevas asignaciones
+    currentOccupiedKeys.forEach((info, k) => {
+      if (!seenKeys.has(k)) {
+        seenKeys.add(k);
+        if (!remoteAckedKeys.has(k)) {
+          unackedMap.set(k, info);
+        }
+      }
+    });
+
+    syncAlarmLoop();
+  }
+
+  function acknowledgeAlert(alertKey) {
+    if (!alertKey) return;
+    remoteAckedKeys.add(alertKey);
+    if (unackedMap.has(alertKey)) {
+      unackedMap.delete(alertKey);
+      if (dbAckRef) {
+        dbAckRef.child(alertKey).set(Date.now()).catch(() => {});
+      }
+      syncAlarmLoop();
+      renderMonitor();
+    }
+  }
+
+  document.getElementById('btnAudio').addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!audioUnlocked) {
+      unlockAudio();
+      audioMuted = false;
+      playAlarmChime(); // Sonido breve de prueba para confirmar que ya se escucha
+    } else {
+      audioMuted = !audioMuted;
+    }
+    updateAudioBtnUI();
+  });
+
+  // Desbloquear audio automáticamente al primer toque en cualquier parte de la pantalla
+  document.addEventListener('pointerdown', () => {
+    if (!audioUnlocked) unlockAudio();
+  }, { passive: true });
+
   function escHtml(str) {
     return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
   }
@@ -380,19 +653,37 @@
 
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) currentState = normalizeState(JSON.parse(raw));
+    if (raw) {
+      currentState = normalizeState(JSON.parse(raw));
+      if (currentState) detectNewAssignments(currentState);
+    }
   } catch (e) {}
 
   try {
     if (window.firebase) {
       if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+      dbAckRef = firebase.database().ref('altacia/comanderoAck');
+
       firebase.database().ref('.info/connected').on('value', (snap) => {
         document.getElementById('liveDot').classList.toggle('online', snap.val() === true);
       });
+
+      // Sincronizar confirmaciones entre todos los comanderos
+      dbAckRef.on('value', (snap) => {
+        const ackObj = snap.val() || {};
+        Object.keys(ackObj).forEach(k => {
+          remoteAckedKeys.add(k);
+          unackedMap.delete(k);
+        });
+        syncAlarmLoop();
+        if (currentState) renderMonitor();
+      });
+
       firebase.database().ref('altacia/liveState').on('value', (snap) => {
         const val = normalizeState(snap.val());
         if (val) {
           currentState = val;
+          detectNewAssignments(val);
           renderMonitor();
         }
       });
@@ -434,17 +725,24 @@
         <div class="info-title">${escHtml(title)}</div>
         <span class="info-status" style="background:${st.bg};color:${st.col}">${st.txt}</span>
       </div>
-      <div class="info-guest-box">
-        <div class="info-guest-lbl">A nombre de</div>
-        <div class="info-guest-val">${guestName ? escHtml(guestName) : '<span style="color:var(--muted);font-size:15px">Sin nombre registrado</span>'}</div>
+
+      <div class="info-hero-grid">
+        <div class="info-guest-box">
+          <div class="info-guest-lbl">👤 A nombre de</div>
+          <div class="info-hero-val">${guestName ? escHtml(guestName) : '<span style="color:var(--muted);font-size:14px">Sin nombre</span>'}</div>
+        </div>
+        <div class="info-waiter-box">
+          <div class="info-waiter-lbl">🍽 Mesero</div>
+          <div class="info-hero-val">${waiter ? escHtml(waiter) : '<span style="color:var(--muted);font-size:14px">Sin asignar</span>'}</div>
+        </div>
       </div>
-      <div class="info-grid">
-        <div class="info-cell"><div class="info-cell-lbl">Mesero</div><div class="info-cell-val">${escHtml(waiter || '—')}</div></div>
+
+      <div class="info-grid-3">
         <div class="info-cell"><div class="info-cell-lbl">Comensales</div><div class="info-cell-val">${pax ? pax + ' pax' : '—'}</div></div>
         <div class="info-cell"><div class="info-cell-lbl">Tiempo</div><div class="info-cell-val">${seatedAt ? mins + ' min' : '—'}</div></div>
         <div class="info-cell"><div class="info-cell-lbl">Entrada</div><div class="info-cell-val">${formatTime(seatedAt)}</div></div>
       </div>
-      ${notes ? `<div class="info-cell" style="font-size:12.5px">📝 ${escHtml(notes)}</div>` : ''}
+      ${notes ? `<div class="info-cell" style="font-size:13px">📝 ${escHtml(notes)}</div>` : ''}
       <div class="info-hint">Solo lectura · Toca fuera para cerrar (se cierra solo en 10s)</div>
     `;
 
@@ -580,6 +878,9 @@
     state.tables.forEach(t => {
       const grp = addEl(root, 'g', { class: 'clickable-tbl' });
       const isHigh = HIGH_TABLES.has(t.id);
+      const alertKey = getAlertKeyForTable(t, state);
+      const isBlinking = alertKey && unackedMap.has(alertKey);
+
       let fill = '#d6b48c', stroke = '#22c55e', strokeW = 2.4, txtCol = '#0f172a', extra = '';
 
       if (t.status === 'free') {
@@ -601,8 +902,12 @@
         stroke = '#ff0033'; strokeW = 4; extra = 'alert-stroke';
       }
 
+      if (isBlinking) {
+        extra = 'new-table-blink';
+      }
+
       const attrs = { x: t.x, y: t.y, width: t.w, height: t.h, rx: 7, fill, stroke, 'stroke-width': strokeW, class: extra };
-      if (isHigh) attrs['stroke-dasharray'] = '5 3';
+      if (isHigh && !isBlinking) attrs['stroke-dasharray'] = '5 3';
       addEl(grp, 'rect', attrs);
 
       const cx = t.x + t.w / 2, cy = t.y + t.h / 2;
@@ -627,8 +932,17 @@
         uprightText(grp, cx, cy, String(t.id), { fill: txtCol, 'font-size': 17, 'font-weight': 900, 'pointer-events': 'none' });
       }
 
+      // Etiqueta ¡NUEVA! encima cuando está parpadeando
+      if (isBlinking) {
+        const bx = t.x - 10;
+        addEl(grp, 'rect', { x: bx - 8, y: cy - 22, width: 15, height: 44, rx: 4, fill: '#facc15', stroke: '#000', 'stroke-width': 1 });
+        uprightText(grp, bx - 0.5, cy, 'NUEVA', { fill: '#000', 'font-size': 8.5, 'font-weight': 900, 'pointer-events': 'none' });
+      }
+
       grp.addEventListener('click', (e) => {
         e.stopPropagation();
+        if (!audioUnlocked) unlockAudio();
+        if (alertKey) acknowledgeAlert(alertKey);
         const title = g ? `Grupo M${g.tableIds.join(' + ')}` : `Mesa ${t.id} (${t.zone})`;
         const notes = g ? g.notes : t.notes;
         showReadOnlyInfo(title, t.status, guestName, paxVal, waiterName, ts, notes);
@@ -646,6 +960,7 @@
 
       grp.addEventListener('click', (e) => {
         e.stopPropagation();
+        if (!audioUnlocked) unlockAudio();
         showReadOnlyInfo(`Barra · Banco ${b.id}`, b.status, b.guestName || '', b.pax, 'Barra', b.seatedAt, b.notes || '');
       });
     });
